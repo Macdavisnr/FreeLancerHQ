@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -198,7 +199,7 @@ class _WizardState extends State<_Wizard> {
   Widget _detailsStep() {
     final projects = widget.projects.where((p) => p.clientId == _clientId).toList();
     if (widget.clients.isEmpty) {
-      return const EmptyState('Add a client first, from the Clients tab.', icon: Icons.person_outline);
+      return const EmptyState('Add a client first, from the Clients tab.', icon: LucideIcons.users);
     }
     return Form(
       key: _detailsKey,
@@ -271,7 +272,7 @@ class _WizardState extends State<_Wizard> {
                         IconButton(
                           tooltip: 'Remove item',
                           visualDensity: VisualDensity.compact,
-                          icon: const Icon(Icons.close, color: AppColors.muted),
+                          icon: const Icon(LucideIcons.x, color: AppColors.muted),
                           onPressed: () => setState(() => _items.removeAt(n).dispose()),
                         ),
                     ],
@@ -335,7 +336,14 @@ class _WizardState extends State<_Wizard> {
           DashedBox(
             height: 64,
             onTap: () => setState(() => _items.add(_ItemDraft())),
-            child: Text('+ Add item', style: text.titleMedium?.copyWith(color: AppColors.link, fontWeight: FontWeight.w800)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(LucideIcons.plus, size: 20, color: AppColors.link),
+                const SizedBox(width: 6),
+                Text('Add item', style: text.titleMedium?.copyWith(color: AppColors.link, fontWeight: FontWeight.w800)),
+              ],
+            ),
           ),
         ],
       ),

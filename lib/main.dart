@@ -8,6 +8,7 @@ import 'core/token_storage.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/auth_repository.dart';
 import 'features/auth/login_screen.dart';
+import 'features/auth/signing_out_overlay.dart';
 import 'features/clients/client_api.dart';
 import 'features/dashboard/dashboard_api.dart';
 import 'features/expenses/expense_api.dart';
@@ -25,11 +26,17 @@ void main() {
   api.onUnauthorized = auth.handleUnauthorized;
   auth.init(); // checks the saved token in the background
 
+  // Forget the account's settings on logout, so the next account starts clean.
+  final settings = AppSettings(api);
+  auth.addListener(() {
+    if (auth.status == AuthStatus.signedOut) settings.reset();
+  });
+
   runApp(MultiProvider(
     providers: [
       ChangeNotifierProvider.value(value: auth),
       ChangeNotifierProvider(create: (_) => DataChanges()),
-      ChangeNotifierProvider(create: (_) => AppSettings(api)),
+      ChangeNotifierProvider.value(value: settings),
       Provider.value(value: DashboardApi(api)),
       Provider.value(value: InvoiceApi(api)),
       Provider.value(value: ClientApi(api)),
@@ -42,14 +49,25 @@ void main() {
 }
 
 class FreelanceHQApp extends StatelessWidget {
-  const FreelanceHQApp({super.key});
+  const FreelanceHQApp({super.key, this.googleFonts = true});
+
+  /// False in tests, which can't download fonts.
+  final bool googleFonts;
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthController>();
     return MaterialApp(
+      // A new key when signing in or out builds a fresh Navigator, so no screen from the
+      // other side stays in the history: back / swipe-back can't return to it.
+      key: ValueKey(auth.status == AuthStatus.signedIn),
       title: 'FreelanceHQ',
       debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(),
+      theme: buildAppTheme(googleFonts: googleFonts),
+      // Above the Navigator, so the overlay covers every screen, dialog and sheet.
+      builder: (context, child) => Stack(
+        children: [child!, if (auth.signingOut) const Positioned.fill(child: SigningOutOverlay())],
+      ),
       home: const AuthGate(),
     );
   }

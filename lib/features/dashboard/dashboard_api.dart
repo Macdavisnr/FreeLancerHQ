@@ -9,6 +9,12 @@ class UpcomingItem {
   final String? time; // 'HH:MM' or null
 }
 
+class MonthRevenue {
+  MonthRevenue({required this.month, required this.amount});
+  final DateTime month; // first day of the month
+  final double amount;
+}
+
 /// Mirrors src/types/dashboard.ts. All amounts in the home currency.
 class Dashboard {
   Dashboard({
@@ -16,7 +22,10 @@ class Dashboard {
     required this.revenueLastMonth,
     required this.outstanding,
     required this.outstandingCount,
+    required this.activeProjects,
+    required this.projectsDueThisWeek,
     required this.expensesThisMonth,
+    required this.revenueByMonth,
     required this.upcoming,
   });
 
@@ -24,7 +33,10 @@ class Dashboard {
   final double revenueLastMonth;
   final double outstanding;
   final int outstandingCount;
+  final int activeProjects;
+  final int projectsDueThisWeek;
   final double expensesThisMonth;
+  final List<MonthRevenue> revenueByMonth; // last 6 months, oldest first
   final List<UpcomingItem> upcoming;
 
   /// % change vs last month, or null when last month was 0.
@@ -36,7 +48,13 @@ class Dashboard {
         revenueLastMonth: toDouble(j['revenueLastMonth']),
         outstanding: toDouble(j['outstanding']),
         outstandingCount: (j['outstandingCount'] as num?)?.toInt() ?? 0,
+        activeProjects: (j['activeProjects'] as num?)?.toInt() ?? 0,
+        projectsDueThisWeek: (j['projectsDueThisWeek'] as num?)?.toInt() ?? 0,
         expensesThisMonth: toDouble(j['expensesThisMonth']),
+        revenueByMonth: [
+          for (final m in j['revenueByMonth'] as List? ?? const [])
+            MonthRevenue(month: parseDate(m['month'] as String?) ?? today(), amount: toDouble(m['amount'])),
+        ],
         upcoming: [
           for (final u in j['upcoming'] as List? ?? const [])
             UpcomingItem(

@@ -27,4 +27,11 @@ class AppSettings extends ChangeNotifier {
       // Keep the defaults; amounts still show, just maybe with the wrong symbol.
     }
   }
+
+  /// Back to the defaults on logout, so the next account never sees this one's currency.
+  void reset() {
+    currency = 'NGN';
+    paymentTermsDays = 14;
+    notifyListeners();
+  }
 }

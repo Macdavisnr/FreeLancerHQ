@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../core/app_state.dart';
 import '../../core/format.dart';
@@ -101,7 +102,7 @@ class _ProjectViewState extends State<_ProjectView> {
         ),
         IconButton(
           tooltip: 'Edit project',
-          icon: const Icon(Icons.edit_outlined),
+          icon: const Icon(LucideIcons.pencil),
           onPressed: () => pushScreen(context, ProjectFormScreen(project: _p)),
         ),
       ]),
@@ -115,18 +116,22 @@ class _ProjectViewState extends State<_ProjectView> {
             const SizedBox(height: 18),
             TwoUp(
               StatCard(
-                icon: Icons.credit_card,
-                color: const Color(0xFF4338CA),
-                background: const Color(0xFFECEBFF),
+                icon: LucideIcons.wallet,
+                tone: Tone.blue,
                 label: 'Budget',
                 value: money(_p.budget, currency),
+                note: 'Fixed price',
               ),
               StatCard(
-                icon: Icons.schedule,
-                color: AppColors.amber,
-                background: AppColors.amberSoft,
+                icon: LucideIcons.calendarDays,
+                tone: Tone.amber,
                 label: 'Deadline',
                 value: _p.deadline == null ? '—' : shortDate(_p.deadline!),
+                note: _p.status == ProjectStatus.completed
+                    ? 'Completed'
+                    : _p.deadline == null
+                        ? 'No deadline'
+                        : 'Due ${relativeDays(_p.deadline!)}',
               ),
             ),
             const SizedBox(height: 14),
@@ -168,7 +173,7 @@ class _ProjectViewState extends State<_ProjectView> {
                         alignment: Alignment.centerRight,
                         padding: const EdgeInsets.only(right: 12),
                         color: AppColors.redSoft,
-                        child: const Icon(Icons.delete_outline, color: AppColors.red),
+                        child: const Icon(LucideIcons.trash2, color: AppColors.red),
                       ),
                       onDismissed: (_) => _deleteTask(t),
                       child: CheckboxListTile(
