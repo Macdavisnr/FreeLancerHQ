@@ -21,6 +21,42 @@
 
   --color-sun: #ffae1a;
   --color-coral: #ff6b6b;
+
+  /* Motion. Each --animate-* becomes a class: --animate-rise gives animate-rise. */
+  --animate-drift: drift 22s ease-in-out infinite;
+  --animate-rise: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-grow: grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-fade: fade 0.2s ease-out both;
+
+  /* A slow wander for the blurred background blobs. */
+  @keyframes drift {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(8%, -10%) scale(1.15); }
+    66% { transform: translate(-10%, 8%) scale(0.9); }
+  }
+  /* Fade in while sliding up a little: used for cards appearing. */
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+  }
+  /* Plain fade in: used for overlays. */
+  @keyframes fade {
+    from { opacity: 0; }
+  }
+  /* Chart bars growing up from the baseline. */
+  @keyframes grow {
+    from { transform: scaleY(0); }
+  }
+}
+
+/* People who switched motion off in their OS settings get a still page.
+   The elements simply sit in their final state. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-drift,
+  .animate-rise,
+  .animate-grow,
+  .animate-fade {
+    animation: none;
+  }
 }
 
 body {

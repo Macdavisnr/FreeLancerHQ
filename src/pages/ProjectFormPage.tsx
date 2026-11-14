@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Plus } from 'lucide-react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import PageHeader from '@/components/PageHeader'
 import BackLink from '@/components/BackLink'
@@ -72,7 +73,7 @@ export default function ProjectFormPage() {
         <BackLink to="/projects" label="Projects" className="mb-3" />
         <PageHeader title="New project" />
         <p className="mb-4 text-muted">A project belongs to a client, so add a client first.</p>
-        <Link to="/clients/new" className={btnPrimary}>Add client</Link>
+        <Link to="/clients/new" className={btnPrimary}><Plus size={18} aria-hidden="true" />Add client</Link>
       </>
     )
   }

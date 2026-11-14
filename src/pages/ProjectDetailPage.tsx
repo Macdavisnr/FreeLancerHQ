@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { CalendarDays, FileText, Plus, Wallet } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import PageHeader from '@/components/PageHeader'
 import BackLink from '@/components/BackLink'
@@ -113,25 +114,27 @@ export default function ProjectDetailPage() {
             >
               New invoice
             </Link>
-            <button onClick={() => taskInput.current?.focus()} className={btnPrimary}>Add task</button>
+            <button onClick={() => taskInput.current?.focus()} className={btnPrimary}><Plus size={18} aria-hidden="true" />Add task</button>
           </div>
         }
       />
       <div className="-mt-4 mb-6"><StatusBadge status={project.status} /></div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Budget" value={formatCurrency(project.budget)} note="Fixed price" tone="blue" />
+        <StatCard label="Budget" value={formatCurrency(project.budget)} note="Fixed price" tone="blue" icon={Wallet} />
         <StatCard
           label="Invoiced"
           value={formatCurrency(project.invoiced)}
           note={project.invoiceCount === 0 ? 'No invoice yet' : `${project.invoiceCount} invoice${project.invoiceCount === 1 ? '' : 's'}`}
           tone="green"
+          icon={FileText}
         />
         <StatCard
           label="Deadline"
           value={formatDate(project.deadline)}
           note={project.status === 'completed' ? 'Completed' : describeDeadline(project.deadline)}
           tone="amber"
+          icon={CalendarDays}
         />
       </div>
 

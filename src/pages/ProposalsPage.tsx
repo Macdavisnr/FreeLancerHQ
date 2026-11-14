@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Plus } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import PageHeader from '@/components/PageHeader'
 import ProposalStatusBadge from '@/components/ProposalStatusBadge'
@@ -20,7 +21,7 @@ export default function ProposalsPage() {
       <PageHeader
         title="Proposals"
         subtitle="Win the work before it starts."
-        action={<Link to="/proposals/new" className={btnPrimary}>New proposal</Link>}
+        action={<Link to="/proposals/new" className={btnPrimary}><Plus size={18} aria-hidden="true" />New proposal</Link>}
       />
 
       <div className="overflow-x-auto rounded-2xl border border-line bg-white shadow-sm">

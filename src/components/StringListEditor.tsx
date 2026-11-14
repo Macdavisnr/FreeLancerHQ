@@ -1,3 +1,5 @@
+import { X } from 'lucide-react'
+
 interface Props {
   label: string
   items: string[]
@@ -28,7 +30,7 @@ export default function StringListEditor({ label, items, onChange, placeholder, 
             aria-label={`Remove ${label} ${i + 1}`}
             className="px-2 text-muted hover:text-red-600"
           >
-            ✕
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
       ))}

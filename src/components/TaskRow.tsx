@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { X } from 'lucide-react'
 import type { Task } from '@/types/project'
 import { daysUntil, describeDue } from '@/utils/format'
 
@@ -60,7 +61,7 @@ export default function TaskRow({ task, onToggle, onDueDate, onDelete }: Props) 
       )}
 
       <button onClick={onDelete} aria-label={`Delete "${task.title}"`} className="px-2 text-muted hover:text-red-600">
-        ✕
+        <X size={16} aria-hidden="true" />
       </button>
     </li>
   )

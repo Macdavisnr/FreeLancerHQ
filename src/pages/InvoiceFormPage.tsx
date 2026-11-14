@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Plus } from 'lucide-react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import BackLink from '@/components/BackLink'
 import InvoiceForm, { type InvoiceFormValues } from '@/components/InvoiceForm'
@@ -75,7 +76,7 @@ export default function InvoiceFormPage() {
         <BackLink to="/invoices" label="Invoices" className="mb-3" />
         <PageHeader title="New invoice" />
         <p className="mb-4 text-muted">An invoice is billed to a client, so add a client first.</p>
-        <Link to="/clients/new" className={btnPrimary}>Add client</Link>
+        <Link to="/clients/new" className={btnPrimary}><Plus size={18} aria-hidden="true" />Add client</Link>
       </>
     )
   }

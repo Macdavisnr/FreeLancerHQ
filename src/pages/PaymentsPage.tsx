@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Wallet, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import PageHeader from '@/components/PageHeader'
 import StatCard from '@/components/StatCard'
@@ -32,7 +33,7 @@ export default function PaymentsPage() {
     <>
       <PageHeader title="Payments" subtitle="Every payment you have received." />
       <div className="mb-4 grid gap-4 sm:grid-cols-2">
-        <StatCard label="Total received" value={formatCurrency(total)} note={`${payments?.length ?? 0} payments`} tone="green" />
+        <StatCard label="Total received" value={formatCurrency(total)} note={`${payments?.length ?? 0} payments`} tone="green" icon={Wallet} />
       </div>
       {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
 
@@ -70,7 +71,7 @@ export default function PaymentsPage() {
                   )}
                 </td>
                 <td className="px-3">
-                  <button onClick={() => handleDelete(p.id)} aria-label="Remove payment" className="px-2 text-muted hover:text-red-600">✕</button>
+                  <button onClick={() => handleDelete(p.id)} aria-label="Remove payment" className="px-2 text-muted hover:text-red-600"><X size={16} aria-hidden="true" /></button>
                 </td>
               </tr>
             ))}

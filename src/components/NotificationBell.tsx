@@ -1,15 +1,27 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Bell, ChartColumn, CircleCheck, Eye, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { useDismiss } from '@/hooks/useDismiss'
 import { listNotifications, markAllNotificationsRead, markNotificationRead } from '@/services/notificationService'
 import type { AppNotification, NotificationKind } from '@/types/notification'
 
 const POLL_MS = 60_000
 
-const ICONS: Record<NotificationKind, { icon: string; tone: string }> = {
-  invoice_paid: { icon: '✓', tone: 'bg-emerald-50 text-emerald-700' },
-  invoice_viewed: { icon: '👁', tone: 'bg-violet-50 text-violet-700' },
-  invoice_overdue: { icon: '!', tone: 'bg-red-50 text-red-700' },
-  weekly_summary: { icon: '📊', tone: 'bg-brand-50 text-brand-700' },
+const ICONS: Record<NotificationKind, { icon: LucideIcon; tone: string }> = {
+  invoice_paid: { icon: CircleCheck, tone: 'bg-emerald-50 text-emerald-700' },
+  invoice_viewed: { icon: Eye, tone: 'bg-violet-50 text-violet-700' },
+  invoice_overdue: { icon: TriangleAlert, tone: 'bg-red-50 text-red-700' },
+  weekly_summary: { icon: ChartColumn, tone: 'bg-brand-50 text-brand-700' },
+}
+
+/** The round coloured badge on the left of each notification. */
+function NotificationIcon({ kind }: { kind: NotificationKind }) {
+  const { icon: Icon, tone } = ICONS[kind]
+  return (
+    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${tone}`} aria-hidden="true">
+      <Icon size={16} />
+    </span>
+  )
 }
 
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
@@ -58,17 +70,7 @@ export default function NotificationBell() {
   }, [version])
 
   // Close on a click outside the panel, or on Escape.
-  useEffect(() => {
-    if (!open) return
-    const onClick = (e: MouseEvent) => panel.current && !panel.current.contains(e.target as Node) && setOpen(false)
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('mousedown', onClick)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onClick)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+  useDismiss(panel, open, useCallback(() => setOpen(false), []))
 
   async function openItem(n: AppNotification) {
     setOpen(false)
@@ -95,9 +97,7 @@ export default function NotificationBell() {
         aria-expanded={open}
         className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white text-muted hover:text-ink"
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-        </svg>
+        <Bell size={20} aria-hidden="true" />
         {unread > 0 && (
           <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-coral px-1 text-xs font-bold text-white">
             {unread > 9 ? '9+' : unread}
@@ -124,9 +124,7 @@ export default function NotificationBell() {
                     onClick={() => openItem(n)}
                     className={`flex w-full gap-3 border-b border-line px-4 py-3 text-left last:border-0 hover:bg-canvas ${n.readAt ? '' : 'bg-brand-50/50'}`}
                   >
-                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${ICONS[n.kind].tone}`} aria-hidden="true">
-                      {ICONS[n.kind].icon}
-                    </span>
+                    <NotificationIcon kind={n.kind} />
                     <span className="min-w-0 flex-1">
                       <span className={`block text-sm ${n.readAt ? '' : 'font-bold'}`}>{n.title}</span>
                       {n.body && <span className="block text-sm text-muted">{n.body}</span>}

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Plus, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import TextField from '@/components/TextField'
 import { CURRENCY_OPTIONS } from '@/lib/currencies'
@@ -196,12 +197,13 @@ export default function InvoiceForm({ initial, clients, projects, currencyLocked
             aria-label="Remove line"
             className="justify-self-end px-2 text-muted hover:text-red-600 disabled:opacity-30 disabled:hover:text-muted"
           >
-            ✕
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
       ))}
-      <button type="button" onClick={addItem} className="mb-6 text-sm font-semibold text-brand-700">
-        + Add line
+      <button type="button" onClick={addItem} className="mb-6 inline-flex items-center gap-1 text-sm font-semibold text-brand-700">
+        <Plus size={16} aria-hidden="true" />
+        Add line
       </button>
 
       <div className="mb-6 ml-auto w-full max-w-xs space-y-2 border-t border-line pt-4">

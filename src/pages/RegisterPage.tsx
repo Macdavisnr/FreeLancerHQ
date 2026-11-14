@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { CountryCode } from 'libphonenumber-js'
 import BackLink from '@/components/BackLink'
@@ -302,9 +303,7 @@ export default function RegisterPage() {
           onClick={() => goTo('details')}
           className="mb-8 inline-flex items-center gap-1.5 text-sm font-semibold text-muted transition-colors hover:text-ink"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M19 12H5M12 19l-7-7 7-7" />
-          </svg>
+          <ArrowLeft size={16} strokeWidth={2.2} aria-hidden="true" />
           Change my details
         </button>
         <h1 className="text-3xl font-extrabold tracking-tight">Verify your {session.channel === 'email' ? 'email' : 'phone'}</h1>

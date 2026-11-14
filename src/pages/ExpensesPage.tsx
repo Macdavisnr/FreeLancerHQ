@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Plus, Receipt, Tags } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import PageHeader from '@/components/PageHeader'
 import StatCard from '@/components/StatCard'
@@ -33,7 +34,7 @@ export default function ExpensesPage() {
       <PageHeader
         title="Expenses"
         subtitle="Know where your money goes."
-        action={<Link to="/expenses/new" className={btnPrimary}>Add expense</Link>}
+        action={<Link to="/expenses/new" className={btnPrimary}><Plus size={18} aria-hidden="true" />Add expense</Link>}
       />
 
       <div className="mb-4 grid gap-4 sm:grid-cols-2">
@@ -42,12 +43,14 @@ export default function ExpensesPage() {
           value={formatCurrency(summary?.monthTotal ?? 0)}
           note={`${summary?.monthCount ?? 0} expense${summary?.monthCount === 1 ? '' : 's'}`}
           tone="red"
+          icon={Receipt}
         />
         <StatCard
           label="Largest category"
           value={summary?.largestCategory?.name ?? '—'}
           note={summary?.largestCategory ? formatCurrency(summary.largestCategory.amount) : 'No expenses this month'}
           tone="blue"
+          icon={Tags}
         />
       </div>
       {error && <p className="mb-3 text-sm text-red-600">{error}</p>}

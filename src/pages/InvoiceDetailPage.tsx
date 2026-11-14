@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { X } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import BackLink from '@/components/BackLink'
 import InvoiceDocument from '@/components/InvoiceDocument'
@@ -316,7 +317,7 @@ export default function InvoiceDetailPage() {
                     aria-label="Remove payment"
                     className="px-2 text-muted hover:text-red-600"
                   >
-                    ✕
+                    <X size={16} aria-hidden="true" />
                   </button>
                 </li>
               ))}

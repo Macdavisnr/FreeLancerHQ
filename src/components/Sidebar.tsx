@@ -1,23 +1,39 @@
 import { useEffect } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
+import {
+  CalendarDays,
+  ChartColumn,
+  FileSignature,
+  FileText,
+  Folder,
+  FolderKanban,
+  LayoutDashboard,
+  ListTodo,
+  LogOut,
+  Receipt,
+  Settings,
+  Users,
+  Wallet,
+} from 'lucide-react'
 import Logo from '@/components/Logo'
+import { useAuth } from '@/hooks/useAuth'
 
 const NAV = [
-  { to: '/dashboard', label: 'Dashboard' },
-  { to: '/clients', label: 'Clients' },
-  { to: '/projects', label: 'Projects' },
-  { to: '/proposals', label: 'Proposals' },
-  { to: '/invoices', label: 'Invoices' },
-  { to: '/payments', label: 'Payments' },
-  { to: '/expenses', label: 'Expenses' },
-  { to: '/tasks', label: 'Tasks' },
-  { to: '/calendar', label: 'Calendar' },
-  { to: '/documents', label: 'Documents' },
-  { to: '/reports', label: 'Reports' },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/clients', label: 'Clients', icon: Users },
+  { to: '/projects', label: 'Projects', icon: FolderKanban },
+  { to: '/proposals', label: 'Proposals', icon: FileSignature },
+  { to: '/invoices', label: 'Invoices', icon: FileText },
+  { to: '/payments', label: 'Payments', icon: Wallet },
+  { to: '/expenses', label: 'Expenses', icon: Receipt },
+  { to: '/tasks', label: 'Tasks', icon: ListTodo },
+  { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+  { to: '/documents', label: 'Documents', icon: Folder },
+  { to: '/reports', label: 'Reports', icon: ChartColumn },
 ]
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `block rounded-xl px-4 py-2.5 text-[15px] font-medium transition-colors ${
+  `flex items-center gap-3 rounded-xl px-4 py-2.5 text-[15px] font-medium transition-colors ${
     isActive ? 'bg-sidebar-active text-white' : 'text-white/70 hover:bg-white/5 hover:text-white'
   }`
 
@@ -28,6 +44,15 @@ interface Props {
 }
 
 export default function Sidebar({ open, onClose }: Props) {
+  const { logout } = useAuth()
+  const navigate = useNavigate()
+
+  async function handleLogout() {
+    onClose()
+    await logout()
+    navigate('/login', { replace: true })
+  }
+
   // Close the drawer with the Escape key.
   useEffect(() => {
     if (!open) return
@@ -56,13 +81,19 @@ export default function Sidebar({ open, onClose }: Props) {
         <nav className="flex flex-col gap-1">
           {NAV.map((item) => (
             <NavLink key={item.to} to={item.to} className={linkClass} onClick={onClose}>
+              <item.icon size={19} aria-hidden="true" />
               {item.label}
             </NavLink>
           ))}
         </nav>
         <NavLink to="/settings" className={(state) => `${linkClass(state)} mt-auto`} onClick={onClose}>
+          <Settings size={19} aria-hidden="true" />
           Settings
         </NavLink>
+        <button onClick={handleLogout} className={`${linkClass({ isActive: false })} mt-1 w-full text-left`}>
+          <LogOut size={19} aria-hidden="true" />
+          Log out
+        </button>
       </aside>
     </>
   )

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Hourglass, PiggyBank, Receipt, TrendingUp } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
 import StatCard from '@/components/StatCard'
 import { btnPrimary } from '@/lib/ui'
@@ -61,14 +62,16 @@ export default function ReportsPage() {
           value={formatCurrency(report?.revenueThisMonth ?? 0)}
           note={growth === null ? 'Received this month' : `${growth >= 0 ? '+' : '−'}${Math.abs(growth).toFixed(1)}% vs last month`}
           tone="green"
+          icon={TrendingUp}
         />
-        <StatCard label="Expenses" value={formatCurrency(report?.expensesThisMonth ?? 0)} note="This month" tone="red" />
-        <StatCard label="Estimated profit" value={formatCurrency(report?.profitThisMonth ?? 0)} note="Revenue minus expenses" tone="blue" />
+        <StatCard label="Expenses" value={formatCurrency(report?.expensesThisMonth ?? 0)} note="This month" tone="red" icon={Receipt} />
+        <StatCard label="Estimated profit" value={formatCurrency(report?.profitThisMonth ?? 0)} note="Revenue minus expenses" tone="blue" icon={PiggyBank} />
         <StatCard
           label="Outstanding"
           value={formatCurrency(report?.outstanding ?? 0)}
           note={`${report?.outstandingCount ?? 0} invoice${report?.outstandingCount === 1 ? '' : 's'}`}
           tone="amber"
+          icon={Hourglass}
         />
       </div>
 

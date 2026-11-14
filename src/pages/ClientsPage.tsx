@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Plus } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import PageHeader from '@/components/PageHeader'
 import { btnPrimary } from '@/lib/ui'
@@ -24,6 +25,7 @@ export default function ClientsPage() {
         subtitle="Everyone you work with, in one place."
         action={
           <Link to="/clients/new" className={btnPrimary}>
+            <Plus size={18} aria-hidden="true" />
             Add client
           </Link>
         }

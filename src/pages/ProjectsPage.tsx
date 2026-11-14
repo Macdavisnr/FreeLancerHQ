@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import PageHeader from '@/components/PageHeader'
 import ProjectsTable from '@/components/ProjectsTable'
@@ -18,7 +19,7 @@ export default function ProjectsPage() {
       <PageHeader
         title="Projects"
         subtitle="Track status, deadlines and budgets."
-        action={<Link to="/projects/new" className={btnPrimary}>New project</Link>}
+        action={<Link to="/projects/new" className={btnPrimary}><Plus size={18} aria-hidden="true" />New project</Link>}
       />
       <ProjectsTable projects={projects} emptyMessage="No projects yet. Create your first one." />
     </>

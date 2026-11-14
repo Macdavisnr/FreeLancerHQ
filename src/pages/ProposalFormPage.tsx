@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Plus, X } from 'lucide-react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import BackLink from '@/components/BackLink'
 import PageHeader from '@/components/PageHeader'
@@ -105,7 +106,7 @@ export default function ProposalFormPage() {
         <BackLink to="/proposals" label="Proposals" className="mb-3" />
         <PageHeader title="New proposal" />
         <p className="mb-4 text-muted">A proposal is written for a client, so add a client first.</p>
-        <Link to="/clients/new" className={btnPrimary}>Add client</Link>
+        <Link to="/clients/new" className={btnPrimary}><Plus size={18} aria-hidden="true" />Add client</Link>
       </>
     )
   }
@@ -268,11 +269,11 @@ export default function ProposalFormPage() {
               <input aria-label={`Description ${i + 1}`} placeholder="What happens" value={t.description} className={field}
                 onChange={(e) => set('timeline', form.timeline.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))} />
               <button type="button" aria-label={`Remove phase ${i + 1}`} className="px-2 text-muted hover:text-red-600"
-                onClick={() => set('timeline', form.timeline.filter((_, j) => j !== i))}>✕</button>
+                onClick={() => set('timeline', form.timeline.filter((_, j) => j !== i))}><X size={16} aria-hidden="true" /></button>
             </div>
           ))}
-          <button type="button" className="text-sm font-semibold text-brand-700"
-            onClick={() => set('timeline', [...form.timeline, { phase: '', duration: '', description: '' }])}>+ Add phase</button>
+          <button type="button" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700"
+            onClick={() => set('timeline', [...form.timeline, { phase: '', duration: '', description: '' }])}><Plus size={16} aria-hidden="true" /> Add phase</button>
         </div>
 
         <div className="mb-5">
@@ -284,11 +285,11 @@ export default function ProposalFormPage() {
               <input aria-label={`Price amount ${i + 1}`} type="number" min="0" step="any" placeholder="Amount" value={p.amount} className={field}
                 onChange={(e) => set('pricing', form.pricing.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />
               <button type="button" aria-label={`Remove price ${i + 1}`} className="px-2 text-muted hover:text-red-600"
-                onClick={() => set('pricing', form.pricing.filter((_, j) => j !== i))}>✕</button>
+                onClick={() => set('pricing', form.pricing.filter((_, j) => j !== i))}><X size={16} aria-hidden="true" /></button>
             </div>
           ))}
-          <button type="button" className="text-sm font-semibold text-brand-700"
-            onClick={() => set('pricing', [...form.pricing, { item: '', amount: '' }])}>+ Add price line</button>
+          <button type="button" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700"
+            onClick={() => set('pricing', [...form.pricing, { item: '', amount: '' }])}><Plus size={16} aria-hidden="true" /> Add price line</button>
           {form.pricing.length > 0 && (
             <p className="mt-2 text-sm text-muted">
               Total: <span className="font-bold text-ink">{formatCurrency(pricingTotal, form.currency)}</span>

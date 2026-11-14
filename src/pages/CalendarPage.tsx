@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import PageHeader from '@/components/PageHeader'
 import TextField from '@/components/TextField'
@@ -168,7 +169,7 @@ export default function CalendarPage() {
       <PageHeader
         title="Calendar"
         subtitle="Meetings, task due dates, project deadlines and invoice due dates in one place."
-        action={<button onClick={openNew} className={btnPrimary}>New event</button>}
+        action={<button onClick={openNew} className={btnPrimary}><Plus size={18} aria-hidden="true" />New event</button>}
       />
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -314,7 +315,7 @@ export default function CalendarPage() {
             <>
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h2 className="font-bold">{selected === today ? `Today, ${selectedTitle}` : selectedTitle}</h2>
-                <button onClick={openNew} className="text-sm font-semibold text-brand-700">+ Add</button>
+                <button onClick={openNew} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700"><Plus size={16} aria-hidden="true" /> Add</button>
               </div>
               {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
               {items === null && <p className="text-muted">Loading…</p>}

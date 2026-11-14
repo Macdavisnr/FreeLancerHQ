@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { CircleCheck, Hourglass, Plus, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import InvoicesTable from '@/components/InvoicesTable'
 import PageHeader from '@/components/PageHeader'
@@ -24,22 +25,24 @@ export default function InvoicesPage() {
       <PageHeader
         title="Invoices"
         subtitle="Create, send and follow up on invoices."
-        action={<Link to="/invoices/new" className={btnPrimary}>New invoice</Link>}
+        action={<Link to="/invoices/new" className={btnPrimary}><Plus size={18} aria-hidden="true" />New invoice</Link>}
       />
 
       <div className="mb-4 grid gap-4 sm:grid-cols-3">
-        <StatCard label="Paid" value={formatCurrency(summary?.paidThisMonth ?? 0)} note="This month" tone="green" />
+        <StatCard label="Paid" value={formatCurrency(summary?.paidThisMonth ?? 0)} note="This month" tone="green" icon={CircleCheck} />
         <StatCard
           label="Outstanding"
           value={formatCurrency(summary?.outstanding ?? 0)}
           note={plural(summary?.outstandingCount ?? 0)}
           tone="amber"
+          icon={Hourglass}
         />
         <StatCard
           label="Overdue"
           value={formatCurrency(summary?.overdue ?? 0)}
           note={plural(summary?.overdueCount ?? 0)}
           tone="red"
+          icon={TriangleAlert}
         />
       </div>
 

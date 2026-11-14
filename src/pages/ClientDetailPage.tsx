@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Banknote, FolderKanban, Hourglass, Plus } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import DocumentsPanel from '@/components/DocumentsPanel'
 import InvoicesTable from '@/components/InvoicesTable'
@@ -68,7 +69,7 @@ export default function ClientDetailPage() {
               {client.archived ? 'Restore' : 'Archive'}
             </button>
             <Link to={`/clients/${client.id}/edit`} className={btnSecondary}>Edit client</Link>
-            <Link to={`/projects/new?clientId=${client.id}`} className={btnPrimary}>New project</Link>
+            <Link to={`/projects/new?clientId=${client.id}`} className={btnPrimary}><Plus size={18} aria-hidden="true" />New project</Link>
           </div>
         }
       />
@@ -79,18 +80,21 @@ export default function ClientDetailPage() {
           value={formatCurrency(client.totalBilled)}
           note={`${client.invoiceCount} invoice${client.invoiceCount === 1 ? '' : 's'}`}
           tone="green"
+          icon={Banknote}
         />
         <StatCard
           label="Outstanding"
           value={formatCurrency(client.outstanding)}
           note={client.outstanding > 0 ? 'Awaiting payment' : 'Nothing due'}
           tone="amber"
+          icon={Hourglass}
         />
         <StatCard
           label="Projects"
           value={String(projects?.length ?? 0)}
           note={`${client.activeProjects} active`}
           tone="blue"
+          icon={FolderKanban}
         />
       </div>
 
