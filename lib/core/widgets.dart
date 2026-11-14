@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'api_client.dart';
 import 'app_state.dart';
@@ -118,7 +119,7 @@ class ErrorRetry extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off_outlined, size: 40, color: AppColors.muted),
+            const Icon(LucideIcons.cloudOff, size: 40, color: AppColors.muted),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
             const SizedBox(height: 16),
@@ -131,7 +132,7 @@ class ErrorRetry extends StatelessWidget {
 }
 
 class EmptyState extends StatelessWidget {
-  const EmptyState(this.message, {super.key, this.icon = Icons.inbox_outlined});
+  const EmptyState(this.message, {super.key, this.icon = LucideIcons.inbox});
   final String message;
   final IconData icon;
 
@@ -186,7 +187,7 @@ class PageTitle extends StatelessWidget {
 PreferredSizeWidget detailAppBar(BuildContext context, String title, {List<Widget> actions = const []}) {
   return AppBar(
     leading: IconButton(
-      icon: const Icon(Icons.chevron_left, size: 32),
+      icon: const Icon(LucideIcons.arrowLeft),
       tooltip: 'Back',
       onPressed: () => Navigator.of(context).maybePop(),
     ),
@@ -267,12 +268,33 @@ class HeroCard extends StatelessWidget {
   }
 }
 
-/// Rounded square with an icon on a pale tint (stat cards, menu rows, notifications).
+/// Rounded square (or [round] circle) with an icon on a pale tint (stat cards, menu rows, notifications).
 class IconTile extends StatelessWidget {
-  const IconTile(this.icon, {super.key, required this.color, required this.background, this.size = 44});
+  const IconTile(this.icon, {super.key, required this.color, required this.background, this.size = 44, this.round = false});
   final IconData icon;
   final Color color;
   final Color background;
+  final double size;
+  final bool round;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: background,
+        shape: round ? BoxShape.circle : BoxShape.rectangle,
+        borderRadius: round ? null : BorderRadius.circular(size * 0.28),
+      ),
+      child: Icon(icon, color: color, size: size * 0.5),
+    );
+  }
+}
+
+/// The FreelanceHQ logo: a briefcase in sidebar indigo on a sun-yellow rounded square.
+class BrandMark extends StatelessWidget {
+  const BrandMark({super.key, this.size = 36});
   final double size;
 
   @override
@@ -280,46 +302,151 @@ class IconTile extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(size * 0.28)),
-      child: Icon(icon, color: color, size: size * 0.5),
+      decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(size * 0.25)),
+      child: Icon(LucideIcons.briefcaseBusiness, color: AppColors.navy, size: size * 0.56),
     );
   }
 }
 
-/// "Outstanding ₦420,000" card with an icon tile.
-class StatCard extends StatelessWidget {
+/// The signed-in user's initial on a sun-yellow circle (More card, banner, account sheet).
+class AccountAvatar extends StatelessWidget {
+  const AccountAvatar(this.name, {super.key, this.size = 40});
+  final String name;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle),
+      child: Text(name.isEmpty ? '?' : name[0].toUpperCase(),
+          style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800, fontSize: size * 0.4)),
+    );
+  }
+}
+
+const cardRadius = BorderRadius.all(Radius.circular(16));
+
+/// The web's card: hairline border, 16px corners, light shadow. White unless [gradient] is set.
+/// Children are clipped to the corners; the border is drawn on top so nothing covers it.
+class RaisedCard extends StatelessWidget {
+  const RaisedCard({super.key, required this.child, this.gradient, this.padding = const EdgeInsets.all(16)});
+  final Widget child;
+  final Gradient? gradient;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: gradient == null ? AppColors.surface : null,
+        gradient: gradient,
+        borderRadius: cardRadius,
+        boxShadow: const [
+          BoxShadow(color: Color(0x141A1A3A), blurRadius: 3, offset: Offset(0, 1)),
+          BoxShadow(color: Color(0x0A1A1A3A), blurRadius: 2, offset: Offset(0, 1), spreadRadius: -1),
+        ],
+      ),
+      foregroundDecoration: BoxDecoration(borderRadius: cardRadius, border: Border.all(color: AppColors.line)),
+      child: child,
+    );
+  }
+}
+
+/// "Outstanding ₦420,000 · 3 unpaid invoices": icon tile, label, value and note, with a soft
+/// glow in the [tone]'s colour in the top-right corner.
+///
+/// Phones have no hover, so pressing shrinks the card a touch and grows the glow instead.
+class StatCard extends StatefulWidget {
   const StatCard({
     super.key,
     required this.icon,
-    required this.color,
-    required this.background,
+    required this.tone,
     required this.label,
     required this.value,
+    this.note,
   });
 
   final IconData icon;
-  final Color color;
-  final Color background;
+  final Tone tone;
   final String label;
   final String value;
+  final String? note;
+
+  @override
+  State<StatCard> createState() => _StatCardState();
+}
+
+class _StatCardState extends State<StatCard> {
+  bool _pressed = false;
+
+  void _press(bool pressed) => setState(() => _pressed = pressed);
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          IconTile(icon, color: color, background: background),
-          const SizedBox(height: 14),
-          Text(label, style: text.bodyLarge?.copyWith(color: AppColors.muted)),
-          const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(value, style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800, fontSize: 22)),
+    final tone = widget.tone;
+    final still = MediaQuery.disableAnimationsOf(context);
+
+    return GestureDetector(
+      onTapDown: (_) => _press(true),
+      onTapUp: (_) => _press(false),
+      onTapCancel: () => _press(false),
+      child: AnimatedScale(
+        scale: _pressed ? 0.98 : 1,
+        duration: still ? Duration.zero : const Duration(milliseconds: 150),
+        curve: Curves.easeOut,
+        child: RaisedCard(
+          padding: EdgeInsets.zero,
+          child: Stack(
+            children: [
+              // A radial gradient fading to transparent looks like a blurred circle, without the cost of a blur.
+              Positioned(
+                top: -48,
+                right: -48,
+                child: AnimatedScale(
+                  scale: _pressed ? 1.15 : 1,
+                  duration: still ? Duration.zero : const Duration(milliseconds: 400),
+                  curve: Curves.easeOut,
+                  child: Container(
+                    width: 144,
+                    height: 144,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [tone.glow.withValues(alpha: 0.6), tone.glow.withValues(alpha: 0.4), tone.glow.withValues(alpha: 0)],
+                        stops: const [0, 0.45, 1],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    IconTile(widget.icon, color: tone.strong, background: tone.soft, size: 40),
+                    const SizedBox(height: 14),
+                    Text(widget.label, style: text.bodyLarge?.copyWith(color: AppColors.muted)),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(widget.value,
+                          style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800, fontSize: 24, letterSpacing: -0.5)),
+                    ),
+                    if (widget.note != null)
+                      Text(widget.note!, style: text.bodySmall?.copyWith(color: AppColors.muted)),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -541,8 +668,8 @@ class DateField extends StatelessWidget {
       child: InputDecorator(
         decoration: InputDecoration(
           suffixIcon: clearable && value != null
-              ? IconButton(icon: const Icon(Icons.close), tooltip: 'Clear', onPressed: () => onChanged(null))
-              : const Icon(Icons.calendar_today_outlined, size: 20, color: AppColors.muted),
+              ? IconButton(icon: const Icon(LucideIcons.x), tooltip: 'Clear', onPressed: () => onChanged(null))
+              : const Icon(LucideIcons.calendarDays, size: 20, color: AppColors.muted),
         ),
         child: Text(
           value == null ? hint : longDate(value!),
@@ -566,7 +693,7 @@ class ErrorBanner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline, size: 20, color: AppColors.red),
+          const Icon(LucideIcons.circleAlert, size: 20, color: AppColors.red),
           const SizedBox(width: 8),
           Expanded(child: Text(message, style: const TextStyle(color: AppColors.red))),
         ],

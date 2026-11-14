@@ -6,6 +6,10 @@ String money(num amount, String currency) {
   return NumberFormat.simpleCurrency(name: currency, decimalDigits: whole ? 0 : 2).format(amount);
 }
 
+/// "₦1.85M", "₦620K": short amounts for chart labels.
+String compactMoney(num amount, String currency) =>
+    NumberFormat.compactSimpleCurrency(name: currency).format(amount);
+
 /// Reads a JSON number that may arrive as int, double or (defensively) a string.
 double toDouble(Object? v) => switch (v) {
       num n => n.toDouble(),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
@@ -25,7 +26,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       floatingActionButton: FloatingActionButton.large(
         tooltip: 'New invoice',
         onPressed: () => pushScreen(context, const NewInvoiceScreen()),
-        child: const Icon(Icons.add, size: 36),
+        child: const Icon(LucideIcons.plus, size: 32),
       ),
       body: SafeArea(
         bottom: false,
@@ -53,7 +54,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                       itemBuilder: (context, i) => shown.isEmpty
                           ? EmptyState(
                               _filter == null ? 'No invoices yet. Tap + to create one.' : 'No ${_filter!.label.toLowerCase()} invoices.',
-                              icon: Icons.receipt_long_outlined,
+                              icon: LucideIcons.fileText,
                             )
                           : InvoiceCard(shown[i]),
                     ),

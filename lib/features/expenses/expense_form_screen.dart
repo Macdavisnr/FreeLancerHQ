@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -98,7 +99,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     return Scaffold(
       appBar: detailAppBar(context, widget.expense == null ? 'Add expense' : 'Edit expense', actions: [
         if (widget.expense != null)
-          IconButton(tooltip: 'Delete expense', icon: const Icon(Icons.delete_outline), onPressed: _delete),
+          IconButton(tooltip: 'Delete expense', icon: const Icon(LucideIcons.trash2), onPressed: _delete),
       ]),
       body: Form(
         key: _formKey,
@@ -112,7 +113,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.photo_camera_outlined, size: 36, color: AppColors.link),
+                    const Icon(LucideIcons.camera, size: 32, color: AppColors.link),
                     const SizedBox(height: 8),
                     Text('Scan receipt', style: text.titleMedium?.copyWith(color: AppColors.link, fontWeight: FontWeight.w800)),
                   ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
@@ -30,7 +31,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    // The button is disabled while loading, but the keyboard's "done" key calls this too.
+    if (_loading || !_formKey.currentState!.validate()) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -92,7 +94,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   hintText: 'Enter your password',
                   suffixIcon: IconButton(
                     tooltip: _showPassword ? 'Hide password' : 'Show password',
-                    icon: Icon(_showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                    icon: Icon(_showPassword ? LucideIcons.eyeOff : LucideIcons.eye,
                         color: AppColors.muted),
                     onPressed: () => setState(() => _showPassword = !_showPassword),
                   ),
@@ -115,10 +117,17 @@ class _LoginScreenState extends State<LoginScreen> {
               FilledButton(
                 onPressed: _loading ? null : _submit,
                 child: _loading
-                    ? const SizedBox(
-                        height: 22,
-                        width: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                    ? const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                          ),
+                          SizedBox(width: 10),
+                          Text('Logging in…'),
+                        ],
                       )
                     : const Text('Log in'),
               ),
@@ -168,11 +177,7 @@ class _BrandPanel extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(10)),
-                  ),
+                  const BrandMark(),
                   const SizedBox(width: 12),
                   Flexible(
                     child: Text('FreelanceHQ',

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/app_state.dart';
@@ -23,12 +24,13 @@ class _AppShellState extends State<AppShell> {
   int _index = 0;
   final _navigators = List.generate(5, (_) => GlobalKey<NavigatorState>());
 
-  static const _tabs = <(IconData, IconData, String, Widget)>[
-    (Icons.home_outlined, Icons.home_rounded, 'Home', DashboardScreen()),
-    (Icons.receipt_long_outlined, Icons.receipt_long, 'Invoices', InvoicesScreen()),
-    (Icons.person_outline, Icons.person, 'Clients', ClientsScreen()),
-    (Icons.folder_outlined, Icons.folder, 'Projects', ProjectsScreen()),
-    (Icons.more_horiz, Icons.more_horiz, 'More', MoreScreen()),
+  // Lucide has no filled icons: the selected tab shows by its colour.
+  static const _tabs = <(IconData, String, Widget)>[
+    (LucideIcons.layoutDashboard, 'Home', DashboardScreen()),
+    (LucideIcons.fileText, 'Invoices', InvoicesScreen()),
+    (LucideIcons.users, 'Clients', ClientsScreen()),
+    (LucideIcons.folderKanban, 'Projects', ProjectsScreen()),
+    (LucideIcons.menu, 'More', MoreScreen()),
   ];
 
   @override
@@ -66,9 +68,13 @@ class _AppShellState extends State<AppShell> {
           index: _index,
           children: [
             for (var i = 0; i < _tabs.length; i++)
-              Navigator(
-                key: _navigators[i],
-                onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => _tabs[i].$4),
+              // IndexedStack keeps hidden tabs alive; TickerMode pauses their animations meanwhile.
+              TickerMode(
+                enabled: i == _index,
+                child: Navigator(
+                  key: _navigators[i],
+                  onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => _tabs[i].$3),
+                ),
               ),
           ],
         ),
@@ -78,8 +84,7 @@ class _AppShellState extends State<AppShell> {
             selectedIndex: _index,
             onDestinationSelected: _select,
             destinations: [
-              for (final (icon, selectedIcon, label, _) in _tabs)
-                NavigationDestination(icon: Icon(icon), selectedIcon: Icon(selectedIcon), label: label),
+              for (final (icon, label, _) in _tabs) NavigationDestination(icon: Icon(icon), label: label),
             ],
           ),
         ),

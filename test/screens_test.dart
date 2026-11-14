@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:freelancehq_mobile/core/api_client.dart';
 import 'package:freelancehq_mobile/core/app_state.dart';
 import 'package:freelancehq_mobile/core/format.dart';
@@ -19,6 +20,7 @@ import 'package:freelancehq_mobile/features/auth/user.dart';
 import 'package:freelancehq_mobile/features/clients/client_api.dart';
 import 'package:freelancehq_mobile/features/clients/client_detail_screen.dart';
 import 'package:freelancehq_mobile/features/dashboard/dashboard_api.dart';
+import 'package:freelancehq_mobile/features/dashboard/dashboard_screen.dart';
 import 'package:freelancehq_mobile/features/expenses/expense_api.dart';
 import 'package:freelancehq_mobile/features/expenses/expense_form_screen.dart';
 import 'package:freelancehq_mobile/features/expenses/expenses_screen.dart';
@@ -28,6 +30,7 @@ import 'package:freelancehq_mobile/features/invoices/new_invoice_screen.dart';
 import 'package:freelancehq_mobile/features/notifications/notification_api.dart';
 import 'package:freelancehq_mobile/features/notifications/notifications_screen.dart';
 import 'package:freelancehq_mobile/features/projects/project_api.dart';
+import 'package:freelancehq_mobile/main.dart';
 import 'package:freelancehq_mobile/features/projects/project_detail_screen.dart';
 import 'package:freelancehq_mobile/features/shell/app_shell.dart';
 import 'package:provider/provider.dart';
@@ -64,7 +67,11 @@ Object? fakeResponse(String path) => switch (path) {
       '/api/settings' => {'settings': {'currency': 'NGN', 'paymentTermsDays': 14}, 'currencyLocked': false},
       '/api/dashboard' => {
           'revenueThisMonth': 1850000, 'revenueLastMonth': 1295000, 'outstanding': 420000, 'outstandingCount': 3,
-          'activeProjects': 8, 'projectsDueThisWeek': 2, 'expensesThisMonth': 310000, 'revenueByMonth': [],
+          'activeProjects': 8, 'projectsDueThisWeek': 2, 'expensesThisMonth': 310000,
+          'revenueByMonth': [
+            for (final (i, amount) in [900000, 1400000, 1100000, 1600000, 1295000, 1850000].indexed)
+              {'month': isoDate(DateTime(today().year, today().month - 5 + i)), 'amount': amount},
+          ],
           'upcoming': [
             {'kind': 'invoice', 'label': 'Send invoice to BrightLabs', 'date': isoDate(today()), 'time': null},
             {'kind': 'event', 'label': 'Client meeting', 'date': isoDate(today().add(const Duration(days: 3))), 'time': '14:00'},
@@ -116,6 +123,17 @@ class FakeAdapter implements HttpClientAdapter {
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     requests.add('${options.method} ${options.path}');
+    if (options.uri.path == '/api/auth/login') {
+      // The password "right" logs in; anything else gets the server's 401.
+      final ok = (options.data as Map)['password'] == 'right';
+      return ResponseBody.fromString(
+        jsonEncode(ok
+            ? {'token': 'test-token', 'user': {'id': 'u', 'name': 'David Okafor', 'email': 'david@example.com'}}
+            : {'error': 'Incorrect email or password.'}),
+        ok ? 200 : 401,
+        headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
+      );
+    }
     final body = fakeResponse(options.uri.path);
     return ResponseBody.fromString(
       jsonEncode(body ?? {'error': 'Not found in fake: ${options.uri.path}'}),
@@ -128,7 +146,7 @@ class FakeAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-Widget app(Widget home, {double textScale = 1}) {
+Widget app(Widget home, {double textScale = 1, bool animations = false}) {
   final api = ApiClient(baseUrl: 'http://test', tokens: TokenStorage(), adapter: FakeAdapter());
   final auth = AuthController(AuthRepository(api))
     ..status = AuthStatus.signedIn
@@ -148,7 +166,8 @@ Widget app(Widget home, {double textScale = 1}) {
     child: MaterialApp(
       theme: buildAppTheme(googleFonts: false),
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+        // Reduce Motion by default: the dashboard's drifting blobs loop forever, so pumpAndSettle would never settle.
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale), disableAnimations: !animations),
         child: child!,
       ),
       home: home,
@@ -156,8 +175,44 @@ Widget app(Widget home, {double textScale = 1}) {
   );
 }
 
-Future<void> pumpScreen(WidgetTester tester, Widget screen, {double textScale = 1}) async {
-  tester.view.physicalSize = const Size(393 * 3, 852 * 3); // iPhone 17 Pro
+/// The real app (AuthGate, sign-out overlay, navigation reset) against the fake API.
+Future<(AuthController, FakeAdapter)> pumpRealApp(WidgetTester tester, {required bool signedIn}) async {
+  tester.view.physicalSize = iPhone * 3;
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  // Reduce Motion, set the way the OS does it, so the dashboard's endless blobs stay still.
+  tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+
+  final adapter = FakeAdapter();
+  final tokens = TokenStorage();
+  if (signedIn) await tokens.write('test-token');
+  final api = ApiClient(baseUrl: 'http://test', tokens: tokens, adapter: adapter);
+  final auth = AuthController(AuthRepository(api))..status = signedIn ? AuthStatus.signedIn : AuthStatus.signedOut;
+  if (signedIn) auth.user = User(id: 'u', name: 'David Okafor', email: 'david@example.com', emailVerified: true, phoneVerified: false);
+  await tester.pumpWidget(MultiProvider(
+    providers: [
+      ChangeNotifierProvider.value(value: auth),
+      ChangeNotifierProvider(create: (_) => DataChanges()),
+      ChangeNotifierProvider(create: (_) => AppSettings(api)),
+      Provider.value(value: DashboardApi(api)),
+      Provider.value(value: InvoiceApi(api)),
+      Provider.value(value: ClientApi(api)),
+      Provider.value(value: ProjectApi(api)),
+      Provider.value(value: ExpenseApi(api)),
+      Provider.value(value: NotificationApi(api)),
+    ],
+    child: const FreelanceHQApp(googleFonts: false),
+  ));
+  await tester.pumpAndSettle();
+  return (auth, adapter);
+}
+
+const iPhone = Size(393, 852); // iPhone 17 Pro
+const smallPhone = Size(360, 640); // small Android
+
+Future<void> pumpScreen(WidgetTester tester, Widget screen, {double textScale = 1, Size size = iPhone}) async {
+  tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(app(screen, textScale: textScale));
@@ -178,7 +233,7 @@ void main() {
         find.textContaining('David').evaluate().isNotEmpty, isTrue);
     expect(find.text('₦1,850,000'), findsOneWidget);
     expect(find.text('+42.9% vs last month'), findsOneWidget);
-    expect(find.text('Send invoice to BrightLabs'), findsOneWidget);
+    await t.scrollUntilVisible(find.text('Send invoice to BrightLabs'), 300);
 
     for (final (tab, expected) in [('Invoices', 'INV-014'), ('Clients', 'Kemi Interiors'), ('Projects', 'Brand site'), ('More', 'Log out')]) {
       await t.tap(find.text(tab).last);
@@ -192,6 +247,90 @@ void main() {
     expect(find.text('₦310,000'), findsOneWidget);
     expect(find.text('Workspace · 1 Oct'), findsOneWidget);
   });
+
+  testWidgets('dashboard: numbers count up, then the chart and its pill', (t) async {
+    t.view.physicalSize = iPhone * 3;
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(app(const DashboardScreen(), animations: true));
+    // The background loops forever, so step the clock instead of pumpAndSettle.
+    await t.pump(); // data arrives
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('₦1,850,000'), findsNothing, reason: 'still counting up');
+    await t.pump(const Duration(seconds: 2));
+    expect(find.text('₦1,850,000'), findsOneWidget);
+    expect(find.text('8'), findsOneWidget); // active projects
+    expect(find.text('3 unpaid invoices'), findsOneWidget);
+    await t.drag(find.byType(Scrollable).first, const Offset(0, -600));
+    await t.pump(const Duration(seconds: 1));
+    final lastMonth = DateFormat('MMM').format(DateTime(today().year, today().month - 1));
+    expect(find.text('▲ +42.9% vs $lastMonth'), findsOneWidget);
+    expect(find.text('Client meeting'), findsOneWidget);
+    await t.pumpWidget(const SizedBox()); // dispose, stopping the loops
+  });
+
+  testWidgets('dashboard fits a small phone at 130% text', (t) async {
+    await pumpScreen(t, const DashboardScreen(), textScale: 1.3, size: smallPhone);
+    expect(find.text('New invoice'), findsOneWidget);
+    await t.drag(find.byType(Scrollable).first, const Offset(0, -1500));
+    await t.pumpAndSettle();
+    expect(find.text('Send invoice to BrightLabs'), findsOneWidget);
+  });
+
+  testWidgets('login: spinner for at least 0.7s; a wrong password errors after it; no double send', (t) async {
+    final (auth, adapter) = await pumpRealApp(t, signedIn: false);
+    await t.enterText(find.byType(TextFormField).at(0), 'david@example.com');
+    await t.enterText(find.byType(TextFormField).at(1), 'wrong');
+    await t.tap(find.text('Log in'));
+    await t.pump();
+    expect(find.text('Logging in…'), findsOneWidget);
+    await t.pump(const Duration(milliseconds: 650));
+    expect(find.text('Logging in…'), findsOneWidget, reason: 'still within the 0.7s minimum');
+    expect(find.text('Incorrect email or password.'), findsNothing);
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('Incorrect email or password.'), findsOneWidget);
+
+    await t.enterText(find.byType(TextFormField).at(1), 'right');
+    await t.tap(find.text('Log in'));
+    await t.pump();
+    await t.testTextInput.receiveAction(TextInputAction.done); // keyboard "done" while already logging in
+    await t.pump(const Duration(milliseconds: 750));
+    await t.pumpAndSettle();
+    expect(adapter.requests.where((r) => r == 'POST /auth/login'), hasLength(2), reason: 'one wrong + one right');
+    expect(auth.status, AuthStatus.signedIn);
+    expect(find.text('New invoice'), findsOneWidget); // the dashboard
+    await t.binding.handlePopRoute(); // Android back: Home closes the app (AppShell) rather than going back
+    await t.pumpAndSettle();
+    expect(find.text('Use Face ID'), findsNothing, reason: 'login is not in the history');
+  });
+
+  for (final entry in ['More tab', 'account sheet']) {
+    testWidgets('logout from the $entry: overlay for ~0.9s, then login with no way back', (t) async {
+      final (auth, _) = await pumpRealApp(t, signedIn: true);
+      if (entry == 'More tab') {
+        await t.tap(find.text('More').last);
+      } else {
+        await t.tap(find.byTooltip('Account'));
+      }
+      await t.pumpAndSettle();
+      await t.tap(find.text('Log out'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Log out').last); // confirm in the dialog
+      await t.pump();
+      expect(find.text('Signing you out…'), findsOneWidget);
+      await t.pump(const Duration(milliseconds: 850));
+      expect(find.text('Signing you out…'), findsOneWidget, reason: 'still within the 0.9s minimum');
+      await t.pump(const Duration(milliseconds: 100));
+      await t.pumpAndSettle();
+      expect(find.text('Signing you out…'), findsNothing);
+      expect(find.text('Use Face ID'), findsOneWidget); // the login screen
+      expect(auth.user, isNull);
+      expect(await t.binding.handlePopRoute(), isFalse, reason: 'no signed-in screen left behind login');
+      expect(find.text('Use Face ID'), findsOneWidget);
+      // Like killing and reopening the app: a fresh read of the Keychain finds no token.
+      expect(await TokenStorage().read(), isNull);
+    });
+  }
 
   testWidgets('invoice detail + record payment sheet', (t) async {
     await pumpScreen(t, const InvoiceDetailScreen(invoiceId: invoiceId));
@@ -213,7 +352,7 @@ void main() {
     await t.enterText(find.byType(TextFormField).at(0), 'Brand site design');
     await t.enterText(find.byType(TextFormField).at(2), '250000');
     await t.pumpAndSettle();
-    await t.tap(find.text('+ Add item'));
+    await t.tap(find.text('Add item'));
     await t.pumpAndSettle();
     await t.tap(find.text('Next'));
     await t.pumpAndSettle();

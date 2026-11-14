@@ -2,23 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Colours sampled from "FreelanceHQ UI Design" (the "Friendly" screens).
+/// The web app's tokens (brand-600, sidebar, sun...), so both apps look like one product.
 class AppColors {
   AppColors._();
 
-  static const primary = Color(0xFF635BFF); // buttons, login panel, active chart bar
-  static const primarySoft = Color(0xFFDAD8FF); // inactive chart bars
+  static const primary = Color(0xFF6258FF); // brand-600: buttons, login panel, current chart bar
+  static const primaryDark = Color(0xFF4B41E0); // brand-700: pressed, gradient end
+  static const primarySoft = Color(0xFFDCDAFF); // brand-100: older chart bars
+  static const primaryTint = Color(0xFFEFEEFF); // brand-50: light tints
   static const link = Color(0xFF4338CA); // "Forgot password?", "Create one"
-  static const accent = Color(0xFFFFB020); // logo square, avatar
+  static const accent = Color(0xFFFFAE1A); // sun: logo square, avatar, main call-to-action
+  static const coral = Color(0xFFFF6B6B); // badges, alerts
+  static const danger = Color(0xFFDC2626); // red-600: Log out
 
-  static const navy = Color(0xFF2B2A6B); // sidebar / dark surfaces
-  static const navyActive = Color(0xFF3C3B85); // selected nav item
+  static const navy = Color(0xFF2B2A6A); // sidebar: banner, dark surfaces
+  static const navyActive = Color(0xFF3D3C87); // selected nav item
 
-  static const ink = Color(0xFF1B1B3A); // headings, labels
-  static const muted = Color(0xFF6B6B85); // subtitles, secondary text
+  static const ink = Color(0xFF1A1A3A); // headings, labels
+  static const muted = Color(0xFF6B6B8A); // subtitles, secondary text
   static const hint = Color(0xFF8A8AA0); // input placeholders
-  static const border = Color(0xFFD9DAE8);
-  static const background = Color(0xFFF6F7FB); // app pages
+  static const border = Color(0xFFD9DAE8); // inputs
+  static const line = Color(0xFFE8E8F0); // cards
+  static const background = Color(0xFFF5F6FB); // canvas: app pages
   static const surface = Colors.white; // cards, inputs
 
   // Status pairs: text colour on a pale tint (stat-card icons, pills).
@@ -31,6 +36,25 @@ class AppColors {
   static const red = Color(0xFFB42318);
   static const redSoft = Color(0xFFFFE4E1);
 }
+
+/// Tinted icon colours, as Tailwind shades so they match the web: e.g. emerald-50 / 100 / 200 / 700.
+enum Tone {
+  green(Color(0xFFECFDF5), Color(0xFFD1FAE5), Color(0xFFA7F3D0), Color(0xFF047857)),
+  amber(Color(0xFFFFFBEB), Color(0xFFFEF3C7), Color(0xFFFDE68A), Color(0xFFB45309)),
+  blue(Color(0xFFF0F9FF), Color(0xFFE0F2FE), Color(0xFFBAE6FD), Color(0xFF0369A1)),
+  red(Color(0xFFFEF2F2), Color(0xFFFEE2E2), Color(0xFFFECACA), Color(0xFFB91C1C)),
+  violet(Color(0xFFF5F3FF), Color(0xFFEDE9FE), Color(0xFFDDD6FE), Color(0xFF6D28D9)),
+  brand(AppColors.primaryTint, AppColors.primaryTint, AppColors.primarySoft, AppColors.primaryDark);
+
+  const Tone(this.faint, this.soft, this.glow, this.strong);
+  final Color faint; // 50: row icon tiles
+  final Color soft; // 100: stat-card icon tiles, notification circles
+  final Color glow; // 200: stat-card corner glow
+  final Color strong; // 700: the icon itself
+}
+
+/// The web's ease-out for things appearing: fast at first, gently settling.
+const easeOutSoft = Cubic(0.2, 0.7, 0.2, 1);
 
 /// [googleFonts] is false in tests, which can't download fonts.
 ThemeData buildAppTheme({bool googleFonts = true}) {
@@ -138,7 +162,7 @@ ThemeData buildAppTheme({bool googleFonts = true}) {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(16)),
-        side: BorderSide(color: Color(0xFFE9EAF2)),
+        side: BorderSide(color: AppColors.line),
       ),
     ),
   );

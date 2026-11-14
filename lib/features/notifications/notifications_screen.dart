@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../core/app_state.dart';
 import '../../core/format.dart';
@@ -43,7 +44,7 @@ class NotificationsScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
               children: [
-                if (items.isEmpty) const EmptyState("You're all caught up.", icon: Icons.notifications_none),
+                if (items.isEmpty) const EmptyState("You're all caught up.", icon: LucideIcons.bell),
                 if (todayItems.isNotEmpty) ...[
                   const _GroupLabel('Today'),
                   for (final n in todayItems) _NotificationCard(n),
@@ -79,12 +80,12 @@ class _NotificationCard extends StatelessWidget {
   const _NotificationCard(this.n);
   final AppNotification n;
 
-  (IconData, Color, Color) get _style => switch (n.kind) {
-        NotificationKind.invoicePaid => (Icons.trending_up, AppColors.green, AppColors.greenSoft),
-        NotificationKind.invoiceOverdue => (Icons.schedule, AppColors.red, AppColors.redSoft),
-        NotificationKind.invoiceViewed => (Icons.receipt_long_outlined, const Color(0xFF4338CA), const Color(0xFFECEBFF)),
-        NotificationKind.weeklySummary => (Icons.insights_outlined, AppColors.amber, AppColors.amberSoft),
-        NotificationKind.other => (Icons.notifications_none, AppColors.blue, AppColors.blueSoft),
+  (IconData, Tone) get _style => switch (n.kind) {
+        NotificationKind.invoicePaid => (LucideIcons.circleCheck, Tone.green),
+        NotificationKind.invoiceViewed => (LucideIcons.eye, Tone.violet),
+        NotificationKind.invoiceOverdue => (LucideIcons.triangleAlert, Tone.red),
+        NotificationKind.weeklySummary => (LucideIcons.chartColumn, Tone.brand),
+        NotificationKind.other => (LucideIcons.bell, Tone.blue),
       };
 
   Future<void> _open(BuildContext context) async {
@@ -100,7 +101,7 @@ class _NotificationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final (icon, color, background) = _style;
+    final (icon, tone) = _style;
     final subtitle = [if (n.body.isNotEmpty) n.body, timeAgo(n.createdAt)].join(' · ');
 
     return Padding(
@@ -109,7 +110,7 @@ class _NotificationCard extends StatelessWidget {
         onTap: () => _open(context),
         child: Row(
           children: [
-            IconTile(icon, color: color, background: background, size: 48),
+            IconTile(icon, color: tone.strong, background: tone.soft, size: 32, round: true),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

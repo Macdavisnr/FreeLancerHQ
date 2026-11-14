@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/app_state.dart';
@@ -39,7 +40,7 @@ class ClientDetailScreen extends StatelessWidget {
           appBar: detailAppBar(context, 'Client', actions: [
             IconButton(
               tooltip: 'Edit client',
-              icon: const Icon(Icons.edit_outlined),
+              icon: const Icon(LucideIcons.pencil),
               onPressed: () => pushScreen(context, ClientFormScreen(client: client)),
             ),
           ]),
@@ -81,19 +82,19 @@ class _ClientBody extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
             _QuickAction(
-              icon: Icons.phone_outlined,
+              icon: LucideIcons.phone,
               label: 'Call',
               onTap: c.phone.isEmpty
                   ? () => showMessage(context, 'No phone number saved for ${c.name}.')
                   : () => _launch(context, Uri(scheme: 'tel', path: c.phone)),
             ),
             _QuickAction(
-              icon: Icons.mail_outline,
+              icon: LucideIcons.mail,
               label: 'Email',
               onTap: () => _launch(context, Uri(scheme: 'mailto', path: c.email)),
             ),
             _QuickAction(
-              icon: Icons.add,
+              icon: LucideIcons.plus,
               label: 'Invoice',
               onTap: () => pushScreen(context, NewInvoiceScreen(clientId: c.id)),
             ),
@@ -102,18 +103,18 @@ class _ClientBody extends StatelessWidget {
         const SizedBox(height: 20),
         TwoUp(
           StatCard(
-            icon: Icons.trending_up,
-            color: AppColors.green,
-            background: AppColors.greenSoft,
+            icon: LucideIcons.banknote,
+            tone: Tone.green,
             label: 'Billed',
             value: money(c.totalBilled, currency),
+            note: '${c.invoiceCount} invoice${c.invoiceCount == 1 ? '' : 's'}',
           ),
           StatCard(
-            icon: Icons.schedule,
-            color: AppColors.amber,
-            background: AppColors.amberSoft,
+            icon: LucideIcons.hourglass,
+            tone: Tone.amber,
             label: 'Outstanding',
             value: money(c.outstanding, currency),
+            note: c.outstanding > 0 ? 'Awaiting payment' : 'Nothing due',
           ),
         ),
         const SectionTitle('Projects'),
@@ -146,7 +147,7 @@ class _QuickAction extends StatelessWidget {
         padding: const EdgeInsets.all(6),
         child: Column(
           children: [
-            IconTile(icon, color: const Color(0xFF4338CA), background: const Color(0xFFECEBFF), size: 60),
+            IconTile(icon, color: AppColors.primaryDark, background: AppColors.primaryTint, size: 60),
             const SizedBox(height: 8),
             Text(label, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           ],

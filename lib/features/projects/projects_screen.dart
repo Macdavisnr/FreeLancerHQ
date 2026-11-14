@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
@@ -34,7 +35,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       floatingActionButton: FloatingActionButton.large(
         tooltip: 'New project',
         onPressed: () => pushScreen(context, const ProjectFormScreen()),
-        child: const Icon(Icons.add, size: 36),
+        child: const Icon(LucideIcons.plus, size: 32),
       ),
       body: SafeArea(
         bottom: false,
@@ -66,7 +67,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                       itemBuilder: (context, i) => shown.isEmpty
                           ? EmptyState(
                               _filter == _Filter.all ? 'No projects yet. Tap + to start one.' : 'Nothing here.',
-                              icon: Icons.folder_outlined,
+                              icon: LucideIcons.folderKanban,
                             )
                           : _ProjectCard(shown[i], progressOf(progress, shown[i].id, shown[i].status)),
                     ),

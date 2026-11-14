@@ -1,33 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../auth/account_sheet.dart';
 import '../auth/auth_controller.dart';
 import '../expenses/expenses_screen.dart';
 
 /// "More" tab: the account card, the other sections, and log out.
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
-
-  Future<void> _logout(BuildContext context) async {
-    final auth = context.read<AuthController>();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Log out?'),
-        content: const Text('You will need your email and password to log back in.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.red),
-            child: const Text('Log out'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) await auth.logout();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,14 +34,7 @@ class MoreScreen extends StatelessWidget {
                     onTap: () => comingSoon(context, 'Profile'),
                     child: Row(
                       children: [
-                        Container(
-                          width: 64,
-                          height: 64,
-                          alignment: Alignment.center,
-                          decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle),
-                          child: Text(name.isEmpty ? '?' : name[0].toUpperCase(),
-                              style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                        ),
+                        AccountAvatar(name, size: 64),
                         const SizedBox(width: 16),
                         Expanded(
                           child: Column(
@@ -75,30 +50,26 @@ class MoreScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   _MenuGroup([
-                    _MenuItem(Icons.trending_up, AppColors.green, AppColors.greenSoft, 'Reports',
+                    _MenuItem(LucideIcons.chartColumn, AppColors.green, AppColors.greenSoft, 'Reports',
                         () => comingSoon(context, 'Reports')),
-                    _MenuItem(Icons.receipt_long_outlined, const Color(0xFF4338CA), const Color(0xFFECEBFF),
+                    _MenuItem(LucideIcons.fileSignature, AppColors.primaryDark, AppColors.primaryTint,
                         'Proposals', () => comingSoon(context, 'Proposals')),
-                    _MenuItem(Icons.credit_card, AppColors.red, AppColors.redSoft, 'Expenses',
+                    _MenuItem(LucideIcons.receipt, AppColors.red, AppColors.redSoft, 'Expenses',
                         () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ExpensesScreen()))),
-                    _MenuItem(Icons.folder_outlined, AppColors.blue, AppColors.blueSoft, 'Documents',
+                    _MenuItem(LucideIcons.folder, AppColors.blue, AppColors.blueSoft, 'Documents',
                         () => comingSoon(context, 'Documents')),
-                    _MenuItem(Icons.schedule, AppColors.amber, AppColors.amberSoft, 'Calendar',
+                    _MenuItem(LucideIcons.calendarDays, AppColors.amber, AppColors.amberSoft, 'Calendar',
                         () => comingSoon(context, 'Calendar')),
                   ]),
                   const SizedBox(height: 16),
                   _MenuGroup([
-                    _MenuItem(Icons.person_outline, const Color(0xFF4338CA), const Color(0xFFECEBFF), 'Profile',
+                    _MenuItem(LucideIcons.user, AppColors.primaryDark, AppColors.primaryTint, 'Profile',
                         () => comingSoon(context, 'Profile')),
-                    _MenuItem(Icons.more_horiz, const Color(0xFF4338CA), const Color(0xFFECEBFF), 'Settings',
+                    _MenuItem(LucideIcons.settings, AppColors.primaryDark, AppColors.primaryTint, 'Settings',
                         () => comingSoon(context, 'Settings')),
+                    _MenuItem(LucideIcons.logOut, AppColors.danger, AppColors.redSoft, 'Log out', () => logOut(context),
+                        destructive: true),
                   ]),
-                  const SizedBox(height: 24),
-                  TextButton(
-                    onPressed: () => _logout(context),
-                    style: TextButton.styleFrom(foregroundColor: AppColors.red),
-                    child: Text('Log out', style: text.titleMedium?.copyWith(color: AppColors.red, fontWeight: FontWeight.w800)),
-                  ),
                 ],
               ),
             ),
@@ -110,12 +81,13 @@ class MoreScreen extends StatelessWidget {
 }
 
 class _MenuItem {
-  const _MenuItem(this.icon, this.color, this.background, this.label, this.onTap);
+  const _MenuItem(this.icon, this.color, this.background, this.label, this.onTap, {this.destructive = false});
   final IconData icon;
   final Color color;
   final Color background;
   final String label;
   final VoidCallback onTap;
+  final bool destructive; // red label, no chevron: "Log out"
 }
 
 class _MenuGroup extends StatelessWidget {
@@ -141,9 +113,12 @@ class _MenuGroup extends StatelessWidget {
                       const SizedBox(width: 16),
                       Expanded(
                         child: Text(item.label,
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 17)),
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontSize: 17,
+                                  color: item.destructive ? AppColors.danger : null,
+                                )),
                       ),
-                      const Icon(Icons.chevron_right, color: AppColors.muted),
+                      if (!item.destructive) const Icon(LucideIcons.chevronRight, size: 20, color: AppColors.muted),
                     ],
                   ),
                 ),

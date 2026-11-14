@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../core/app_state.dart';
 import '../../core/format.dart';
@@ -29,7 +30,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       floatingActionButton: FloatingActionButton.large(
         tooltip: 'Add expense',
         onPressed: () => pushScreen(context, const ExpenseFormScreen()),
-        child: const Icon(Icons.add, size: 36),
+        child: const Icon(LucideIcons.plus, size: 32),
       ),
       body: SafeArea(
         bottom: false,
@@ -56,7 +57,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                           padding: const EdgeInsets.only(left: 4),
                           child: IconButton(
                             tooltip: 'Back',
-                            icon: const Icon(Icons.chevron_left, size: 32),
+                            icon: const Icon(LucideIcons.arrowLeft),
                             onPressed: () => Navigator.of(context).pop(),
                           ),
                         ),
@@ -82,7 +83,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                     const SizedBox(height: 16),
                   ],
                   if (shown.isEmpty)
-                    const EmptyState('No expenses yet. Tap + to add one.', icon: Icons.credit_card)
+                    const EmptyState('No expenses yet. Tap + to add one.', icon: LucideIcons.receipt)
                   else
                     for (final e in shown)
                       Padding(
