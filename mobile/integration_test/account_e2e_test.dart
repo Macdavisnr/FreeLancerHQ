@@ -8,18 +8,6 @@ import 'package:integration_test/integration_test.dart';
 
 import 'helpers.dart';
 
-/// The text field under the label [label], scrolled into view.
-Future<Finder> fieldUnder(WidgetTester t, String label) async {
-  final labelFinder = find.text(label);
-  if (labelFinder.evaluate().isEmpty) {
-    await t.dragUntilVisible(labelFinder, find.byType(ListView).last, const Offset(0, -200));
-  }
-  await t.ensureVisible(labelFinder);
-  await t.pump(const Duration(milliseconds: 300));
-  await waitForScrollToStop(t, labelFinder);
-  return find.descendant(of: find.ancestor(of: labelFinder, matching: find.byType(Column)).first, matching: find.byType(TextField));
-}
-
 Future<void> openFromMore(WidgetTester t, String item) async {
   await tapText(t, 'More');
   await waitFor(t, find.text(item));
