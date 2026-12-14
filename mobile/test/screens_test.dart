@@ -10,9 +10,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:freelancehq_mobile/core/api_client.dart';
 import 'package:freelancehq_mobile/core/app_state.dart';
+import 'package:freelancehq_mobile/core/crash_handling.dart';
 import 'package:freelancehq_mobile/core/format.dart';
 import 'package:freelancehq_mobile/core/theme.dart';
 import 'package:freelancehq_mobile/core/token_storage.dart';
+import 'package:freelancehq_mobile/core/widgets.dart';
 import 'package:freelancehq_mobile/features/auth/auth_controller.dart';
 import 'package:freelancehq_mobile/features/auth/auth_repository.dart';
 import 'package:freelancehq_mobile/features/auth/login_screen.dart';
@@ -201,6 +203,7 @@ Future<(AuthController, FakeAdapter)> pumpRealApp(WidgetTester tester, {required
       Provider.value(value: ProjectApi(api)),
       Provider.value(value: ExpenseApi(api)),
       Provider.value(value: NotificationApi(api)),
+      ChangeNotifierProvider(create: (_) => AppRestart()),
     ],
     child: const FreelanceHQApp(googleFonts: false),
   ));
@@ -331,6 +334,15 @@ void main() {
       expect(await TokenStorage().read(), isNull);
     });
   }
+
+  testWidgets('opening a full screen over the tabs: no clash between their "+" buttons', (t) async {
+    await pumpRealApp(t, signedIn: true);
+    // Every tab stays alive, so this route holds all four "+" buttons; shared hero tags made
+    // Flutter throw "multiple heroes that share the same tag" on every full-screen push.
+    pushScreen(t.element(find.byType(AppShell)), const Scaffold(body: Text('Full screen')));
+    await t.pumpAndSettle();
+    expect(find.text('Full screen'), findsOneWidget);
+  });
 
   testWidgets('invoice detail + record payment sheet', (t) async {
     await pumpScreen(t, const InvoiceDetailScreen(invoiceId: invoiceId));

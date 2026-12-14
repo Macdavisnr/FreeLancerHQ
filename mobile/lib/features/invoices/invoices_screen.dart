@@ -24,6 +24,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.large(
+        heroTag: null,
         tooltip: 'New invoice',
         onPressed: () => pushScreen(context, const NewInvoiceScreen()),
         child: const Icon(LucideIcons.plus, size: 32),

@@ -28,6 +28,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.large(
+        heroTag: null,
         tooltip: 'Add expense',
         onPressed: () => pushScreen(context, const ExpenseFormScreen()),
         child: const Icon(LucideIcons.plus, size: 32),
