@@ -26,13 +26,15 @@ Not built yet (they show a "coming soon" message): sign up, forgot password, Fac
 
 ### 1. Start the API
 
-The API lives in the FreelanceHQ web project. From that project's folder:
+The API lives in `server/` at the root of this repo. From the repo root:
 
 ```bash
 yarn dev:server   # API on http://localhost:4000
 ```
 
 ### 2. Install and run
+
+From `mobile/`:
 
 ```bash
 flutter pub get
