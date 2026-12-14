@@ -3,6 +3,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../account/profile_screen.dart';
+import '../account/settings_screen.dart';
 import '../auth/account_sheet.dart';
 import '../auth/auth_controller.dart';
 import '../auth/face_id_offer.dart';
@@ -32,7 +34,7 @@ class MoreScreen extends StatelessWidget {
                 children: [
                   AppCard(
                     padding: const EdgeInsets.all(18),
-                    onTap: () => comingSoon(context, 'Profile'),
+                    onTap: () => pushScreen(context, const ProfileScreen()),
                     child: Row(
                       children: [
                         AccountAvatar(name, size: 64),
@@ -66,9 +68,9 @@ class MoreScreen extends StatelessWidget {
                   const FaceIdSwitch(), // brings its own gap below, and hides on phones without Face ID
                   _MenuGroup([
                     _MenuItem(LucideIcons.user, AppColors.primaryDark, AppColors.primaryTint, 'Profile',
-                        () => comingSoon(context, 'Profile')),
+                        () => pushScreen(context, const ProfileScreen())),
                     _MenuItem(LucideIcons.settings, AppColors.primaryDark, AppColors.primaryTint, 'Settings',
-                        () => comingSoon(context, 'Settings')),
+                        () => pushScreen(context, const SettingsScreen())),
                     _MenuItem(LucideIcons.logOut, AppColors.danger, AppColors.redSoft, 'Log out', () => logOut(context),
                         destructive: true),
                   ]),

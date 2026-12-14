@@ -27,10 +27,24 @@ Finder field(String hint) => find.widgetWithText(TextField, hint);
 /// The code the API handed back in development mode, as shown on screen.
 String devCode(WidgetTester t) => t.widget<DevCodeNotice>(find.byType(DevCodeNotice)).code;
 
+/// While a list is still moving, Flutter ignores taps on its contents. Waits for it to stop.
+Future<void> waitForScrollToStop(WidgetTester t, Finder finder) async {
+  final scrollables = find.ancestor(of: finder, matching: find.byType(Scrollable));
+  for (var i = 0; i < 30; i++) {
+    final moving = scrollables
+        .evaluate()
+        .any((e) => (e as StatefulElement).state is ScrollableState &&
+            ((e.state as ScrollableState).position.isScrollingNotifier.value));
+    if (!moving) return;
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
 Future<void> tapText(WidgetTester t, String text) async {
   final finder = find.text(text).last;
   await t.ensureVisible(finder);
-  await t.pump(const Duration(milliseconds: 300)); // let the scroll land before tapping
+  await t.pump(const Duration(milliseconds: 300));
+  await waitForScrollToStop(t, finder);
   await t.tap(finder);
   await t.pump(const Duration(milliseconds: 100));
 }

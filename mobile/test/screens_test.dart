@@ -147,6 +147,18 @@ class FakeAdapter implements HttpClientAdapter {
   String? validDeviceKey;
   int _deviceKeys = 0;
 
+  /// The account's settings, as the fake server has them saved (PUT /api/settings changes them).
+  final settings = <String, dynamic>{
+    'businessName': 'Okafor Studio', 'businessEmail': '', 'businessPhone': '', 'businessAddress': '',
+    'currency': 'NGN', 'invoicePrefix': 'INV-', 'paymentTermsDays': 14, 'invoiceNote': 'Thank you for your business.',
+    'notifyInvoicePaid': true, 'notifyOverdue': true, 'notifyWeekly': true, 'notifyProduct': false,
+    'remindClientsOverdue': false,
+  };
+  bool currencyLocked = true;
+
+  /// Makes the next GET /api/settings fail like a dropped connection would.
+  bool failNextSettingsLoad = false;
+
   ResponseBody _json(Object body, int status) => ResponseBody.fromString(jsonEncode(body), status,
       headers: {Headers.contentTypeHeader: [Headers.jsonContentType]});
 
@@ -156,6 +168,31 @@ class FakeAdapter implements HttpClientAdapter {
     final body = options.data is Map ? options.data as Map : const {};
     (bodies[options.path] ??= []).add(body);
     switch ((options.method, options.uri.path)) {
+      case ('GET', '/api/settings') when failNextSettingsLoad:
+        failNextSettingsLoad = false;
+        return _json({'error': 'Cannot reach the server. Check your internet connection.'}, 503);
+      case ('GET', '/api/settings'):
+        return _json({'settings': settings, 'currencyLocked': currencyLocked}, 200);
+      case ('PUT', '/api/settings'):
+        if (currencyLocked && body['currency'] != settings['currency']) {
+          return _json({'error': 'Your account currency cannot be changed once you have invoices, payments, expenses or projects.'}, 409);
+        }
+        settings.addAll(Map<String, dynamic>.from(body));
+        return _json({'settings': settings, 'currencyLocked': currencyLocked}, 200);
+      case ('PUT', '/api/profile'):
+        // Like the server: a phone needs its country code, and is saved without spaces.
+        final phone = (body['phone'] as String).replaceAll(' ', '');
+        if (phone.isNotEmpty && !RegExp(r'^\+\d{8,15}$').hasMatch(phone)) {
+          return _json({'error': 'Enter a valid phone number with its country code, e.g. +1 415 555 0132.'}, 400);
+        }
+        return _json({
+          'user': {...Map<String, dynamic>.from(body), 'id': 'u', 'phone': phone,
+                   'emailVerified': body['email'] == 'david@example.com', 'phoneVerified': false},
+        }, 200);
+      case ('PUT', '/api/profile/password'):
+        return body['currentPassword'] == 'right'
+            ? _json({'token': 'changed-password-token'}, 200)
+            : _json({'error': 'Your current password is incorrect.'}, 400);
       case ('POST', '/api/auth/devices'):
         validDeviceKey = 'key-${++_deviceKeys}';
         return _json({'deviceId': 'dev-1', 'deviceKey': validDeviceKey}, 201);

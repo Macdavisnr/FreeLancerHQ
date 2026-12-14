@@ -10,13 +10,15 @@ It's a Flutter app that talks to the same REST API as the FreelanceHQ web app. I
 - **Sign up** in three steps, like the web app: name, email and account currency → the 6-digit code sent by email → a password. Signing up by SMS isn't on mobile yet.
 - **Forgot password:** email → code → new password, which logs out every other device and signs you in.
 - **Face ID** (Touch ID / fingerprint on other phones): offered once after a password login, with an on/off switch in More. Then "Use Face ID" on the login screen signs in with a key the server issued to this phone (90 days, renewed at each use, cancelled by a password change). Logging out keeps it.
+- **Profile:** name, job title, email, phone (with its country code; saved in one standard form) and bio, plus changing your password. Changing it logs out other devices and turns Face ID off on this phone.
+- **Settings:** business details, account currency (locked once the account has invoices, payments, expenses or projects), invoice prefix, payment terms, default note, and email notifications. Connecting Paystack stays on the website, since it needs a secret API key.
 - **Home:** revenue this month (and the change vs last month), outstanding invoices, this month's expenses, what's due soon, and notifications.
 - **Invoices:** filter by status, view an invoice, record payments, share the client's payment link, and create invoices in 3 steps (details → items → review).
 - **Clients:** search, view billed / outstanding totals, related projects and invoices, call or email a client, and add or edit clients.
 - **Projects:** progress from tasks, tick tasks off, add and delete tasks, change status, and add or edit projects.
 - **Expenses:** monthly total, filter by category, and add, edit or delete expenses.
 
-Not built yet (they show a "coming soon" message): receipt scanning, reports, proposals, documents, calendar, profile and settings.
+Not built yet (they show a "coming soon" message): receipt scanning, reports, proposals, documents and calendar.
 
 ## Requirements
 
@@ -105,7 +107,7 @@ flutter analyze
 flutter test
 ```
 
-`test/screens_test.dart` renders every screen at iPhone size, at normal and 130% text size, against a fake API that returns the same JSON shapes as the real server. A change to the API's response shape, or a layout that overflows, fails the tests. `test/auth_flows_test.dart` walks through sign-up and password reset the same way, including on a small phone at 130% text. `test/face_id_test.dart` covers Face ID with a fake prompt. `test/crash_handling_test.dart` covers the crash screen.
+`test/screens_test.dart` renders every screen at iPhone size, at normal and 130% text size, against a fake API that returns the same JSON shapes as the real server. A change to the API's response shape, or a layout that overflows, fails the tests. `test/auth_flows_test.dart` walks through sign-up and password reset the same way, including on a small phone at 130% text. `test/face_id_test.dart` covers Face ID with a fake prompt. `test/account_test.dart` covers Profile and Settings. `test/crash_handling_test.dart` covers the crash screen.
 
 ### End to end, against the real API
 
@@ -116,7 +118,7 @@ yarn dev:server                                      # from the repo root
 cd mobile && flutter test integration_test -d <device id from `flutter devices`>
 ```
 
-`integration_test/face_id_e2e_test.dart` does the same for Face ID on an iOS simulator; its header explains how to enrol a simulated face and answer the prompts from the Mac.
+`integration_test/account_e2e_test.dart` edits the profile and settings against the real API (including its phone formatting). `integration_test/face_id_e2e_test.dart` does the same for Face ID on an iOS simulator; its header explains how to enrol a simulated face and answer the prompts from the Mac.
 
 Each run adds one "E2E Tester" account with an `@freelancehq.test` email to your development database. It isn't part of `flutter test` or CI.
 

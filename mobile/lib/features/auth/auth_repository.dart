@@ -101,6 +101,27 @@ class AuthRepository {
     return _signedIn(data);
   }
 
+  // ── Profile ──
+
+  /// PUT /api/profile. A changed email or phone comes back as not verified.
+  Future<User> updateProfile({
+    required String name,
+    required String title,
+    required String email,
+    required String phone,
+    required String bio,
+  }) async {
+    final data = await _api.put('/profile', {'name': name, 'title': title, 'email': email, 'phone': phone, 'bio': bio});
+    return User.fromJson(data['user'] as Map<String, dynamic>);
+  }
+
+  /// PUT /api/profile/password. Every other login ends (and every Face ID key); this phone
+  /// gets a fresh token, which we keep.
+  Future<void> changePassword(String currentPassword, String newPassword) async {
+    final data = await _api.put('/profile/password', {'currentPassword': currentPassword, 'newPassword': newPassword});
+    await _api.tokens.write(data['token'] as String);
+  }
+
   // ── Face ID: a device key from the server (see device_keys in server/db/schema.sql) ──
 
   /// POST /api/auth/devices (signed in) -> this phone's id and key.

@@ -3,6 +3,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../account/profile_screen.dart';
+import '../account/settings_screen.dart';
 import 'auth_controller.dart';
 
 /// What every Log out button calls: asks to confirm, then AuthController.logout()
@@ -81,12 +83,12 @@ class _AccountSheet extends StatelessWidget {
             ListTile(
               leading: const Icon(LucideIcons.user, color: AppColors.ink),
               title: const Text('Profile'),
-              onTap: () => onAction((context) => comingSoon(context, 'Profile')),
+              onTap: () => onAction((context) => pushScreen(context, const ProfileScreen())),
             ),
             ListTile(
               leading: const Icon(LucideIcons.settings, color: AppColors.ink),
               title: const Text('Settings'),
-              onTap: () => onAction((context) => comingSoon(context, 'Settings')),
+              onTap: () => onAction((context) => pushScreen(context, const SettingsScreen())),
             ),
             const Divider(),
             ListTile(
