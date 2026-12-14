@@ -17,6 +17,7 @@ import 'package:freelancehq_mobile/core/token_storage.dart';
 import 'package:freelancehq_mobile/core/widgets.dart';
 import 'package:freelancehq_mobile/features/auth/auth_controller.dart';
 import 'package:freelancehq_mobile/features/auth/auth_repository.dart';
+import 'package:freelancehq_mobile/features/auth/face_id.dart';
 import 'package:freelancehq_mobile/features/auth/login_screen.dart';
 import 'package:freelancehq_mobile/features/auth/user.dart';
 import 'package:freelancehq_mobile/features/clients/client_api.dart';
@@ -119,12 +120,65 @@ Object? fakeResponse(String path) => switch (path) {
       _ => null,
     };
 
+/// The fake server's answers to sign-up and password reset. The right code is always 123456.
+(int, Map<String, dynamic>)? fakeAuthFlow(String path, Map body) {
+  const user = {'id': 'u2', 'name': 'Ada Lovelace', 'email': 'ada@example.com', 'emailVerified': true, 'phoneVerified': false};
+  const sent = {'destination': 'a***@example.com', 'expiresInSeconds': 600, 'resendInSeconds': 30, 'devCode': '123456'};
+  const wrongCode = (400, {'error': 'That code is not correct. 4 attempts left.'});
+  return switch (path) {
+    '/api/auth/register/start' => (201, {...sent, 'signupId': 'signup-1', 'channel': 'email'}),
+    '/api/auth/register/resend' => (200, {...sent, 'signupId': 'signup-1', 'channel': 'email'}),
+    '/api/auth/register/verify' => body['code'] == '123456' ? (200, {'signupToken': 'signup-token'}) : wrongCode,
+    '/api/auth/register/complete' => (201, {'token': 'new-token', 'user': user}),
+    '/api/auth/password/forgot' => (200, sent),
+    '/api/auth/password/verify' => body['code'] == '123456' ? (200, {'resetToken': 'reset-token'}) : wrongCode,
+    '/api/auth/password/reset' => (200, {'token': 'reset-login-token', 'user': user}),
+    _ => null,
+  };
+}
+
 class FakeAdapter implements HttpClientAdapter {
   final requests = <String>[];
+
+  /// Request bodies by path, newest last, so tests can check what was sent.
+  final bodies = <String, List<Map>>{};
+
+  /// Face ID: the one device key the fake server currently accepts (each login swaps it).
+  String? validDeviceKey;
+  int _deviceKeys = 0;
+
+  ResponseBody _json(Object body, int status) => ResponseBody.fromString(jsonEncode(body), status,
+      headers: {Headers.contentTypeHeader: [Headers.jsonContentType]});
 
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     requests.add('${options.method} ${options.path}');
+    final body = options.data is Map ? options.data as Map : const {};
+    (bodies[options.path] ??= []).add(body);
+    switch ((options.method, options.uri.path)) {
+      case ('POST', '/api/auth/devices'):
+        validDeviceKey = 'key-${++_deviceKeys}';
+        return _json({'deviceId': 'dev-1', 'deviceKey': validDeviceKey}, 201);
+      case ('POST', '/api/auth/device-login'):
+        if (body['deviceKey'] != validDeviceKey) {
+          validDeviceKey = null;
+          return _json({'error': 'Face ID sign-in has expired. Log in with your password to turn it on again.'}, 401);
+        }
+        validDeviceKey = 'key-${++_deviceKeys}';
+        return _json({
+          'token': 'face-token',
+          'user': {'id': 'u', 'name': 'David Okafor', 'email': 'david@example.com'},
+          'deviceKey': validDeviceKey,
+        }, 200);
+      case ('DELETE', '/api/auth/devices/dev-1'):
+        validDeviceKey = null;
+        return ResponseBody.fromString('', 204);
+    }
+    final auth = fakeAuthFlow(options.uri.path, body);
+    if (auth != null) {
+      return ResponseBody.fromString(jsonEncode(auth.$2), auth.$1,
+          headers: {Headers.contentTypeHeader: [Headers.jsonContentType]});
+    }
     if (options.uri.path == '/api/auth/login') {
       // The password "right" logs in; anything else gets the server's 401.
       final ok = (options.data as Map)['password'] == 'right';
@@ -136,10 +190,10 @@ class FakeAdapter implements HttpClientAdapter {
         headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
       );
     }
-    final body = fakeResponse(options.uri.path);
+    final response = fakeResponse(options.uri.path);
     return ResponseBody.fromString(
-      jsonEncode(body ?? {'error': 'Not found in fake: ${options.uri.path}'}),
-      body == null ? 404 : 200,
+      jsonEncode(response ?? {'error': 'Not found in fake: ${options.uri.path}'}),
+      response == null ? 404 : 200,
       headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
     );
   }
@@ -178,7 +232,7 @@ Widget app(Widget home, {double textScale = 1, bool animations = false}) {
 }
 
 /// The real app (AuthGate, sign-out overlay, navigation reset) against the fake API.
-Future<(AuthController, FakeAdapter)> pumpRealApp(WidgetTester tester, {required bool signedIn}) async {
+Future<(AuthController, FakeAdapter)> pumpRealApp(WidgetTester tester, {required bool signedIn, Biometrics? biometrics}) async {
   tester.view.physicalSize = iPhone * 3;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -190,7 +244,9 @@ Future<(AuthController, FakeAdapter)> pumpRealApp(WidgetTester tester, {required
   final tokens = TokenStorage();
   if (signedIn) await tokens.write('test-token');
   final api = ApiClient(baseUrl: 'http://test', tokens: tokens, adapter: adapter);
-  final auth = AuthController(AuthRepository(api))..status = signedIn ? AuthStatus.signedIn : AuthStatus.signedOut;
+  final auth = AuthController(AuthRepository(api), biometrics: biometrics)
+    ..status = signedIn ? AuthStatus.signedIn : AuthStatus.signedOut;
+  if (biometrics != null) await auth.loadFaceId();
   if (signedIn) auth.user = User(id: 'u', name: 'David Okafor', email: 'david@example.com', emailVerified: true, phoneVerified: false);
   await tester.pumpWidget(MultiProvider(
     providers: [
@@ -227,7 +283,7 @@ void main() {
 
   testWidgets('login', (t) async {
     await pumpScreen(t, const LoginScreen());
-    expect(find.text('Use Face ID'), findsOneWidget);
+    expect(find.text('No account yet?'), findsOneWidget);
   });
 
   testWidgets('home tab + every other tab', (t) async {
@@ -304,7 +360,7 @@ void main() {
     expect(find.text('New invoice'), findsOneWidget); // the dashboard
     await t.binding.handlePopRoute(); // Android back: Home closes the app (AppShell) rather than going back
     await t.pumpAndSettle();
-    expect(find.text('Use Face ID'), findsNothing, reason: 'login is not in the history');
+    expect(find.text('No account yet?'), findsNothing, reason: 'login is not in the history');
   });
 
   for (final entry in ['More tab', 'account sheet']) {
@@ -326,10 +382,10 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
       await t.pumpAndSettle();
       expect(find.text('Signing you out…'), findsNothing);
-      expect(find.text('Use Face ID'), findsOneWidget); // the login screen
+      expect(find.text('No account yet?'), findsOneWidget); // the login screen
       expect(auth.user, isNull);
       expect(await t.binding.handlePopRoute(), isFalse, reason: 'no signed-in screen left behind login');
-      expect(find.text('Use Face ID'), findsOneWidget);
+      expect(find.text('No account yet?'), findsOneWidget);
       // Like killing and reopening the app: a fresh read of the Keychain finds no token.
       expect(await TokenStorage().read(), isNull);
     });

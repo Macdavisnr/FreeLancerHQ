@@ -6,6 +6,8 @@ import '../../core/api_client.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import 'auth_controller.dart';
+import 'forgot_password_screen.dart';
+import 'sign_up_screen.dart';
 
 /// Matches the mobile "Login" design: purple header, form on white.
 class LoginScreen extends StatefulWidget {
@@ -20,6 +22,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _loading = false;
+  bool _faceIdLoading = false;
   bool _showPassword = false;
   String? _error;
 
@@ -47,6 +50,21 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _faceId() async {
+    if (_loading || _faceIdLoading) return;
+    setState(() {
+      _faceIdLoading = true;
+      _error = null;
+    });
+    try {
+      await context.read<AuthController>().loginWithFaceId();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _faceIdLoading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // White status-bar icons over the purple header.
@@ -66,6 +84,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Widget _form(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final auth = context.watch<AuthController>();
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 24, 20, 24 + MediaQuery.paddingOf(context).bottom),
       child: Form(
@@ -105,7 +124,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () => comingSoon(context, 'Password reset'),
+                  onPressed: () => pushScreen(context, ForgotPasswordScreen(email: _email.text)),
                   child: const Text('Forgot password?'),
                 ),
               ),
@@ -131,11 +150,17 @@ class _LoginScreenState extends State<LoginScreen> {
                       )
                     : const Text('Log in'),
               ),
-              const SizedBox(height: 14),
-              OutlinedButton(
-                onPressed: () => comingSoon(context, 'Face ID login'),
-                child: const Text('Use Face ID'),
-              ),
+              // Only once Face ID is turned on for this phone (after a password login).
+              if (auth.faceIdEnabled) ...[
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed: _loading || _faceIdLoading ? null : _faceId,
+                  icon: _faceIdLoading
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2))
+                      : const Icon(LucideIcons.scanFace, size: 20),
+                  label: Text('Use ${auth.biometricLabel}'),
+                ),
+              ],
               const SizedBox(height: 16),
               Wrap(
                 alignment: WrapAlignment.center,
@@ -143,7 +168,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   Text('No account yet?', style: text.bodyLarge?.copyWith(color: AppColors.muted)),
                   TextButton(
-                    onPressed: () => comingSoon(context, 'Sign up'),
+                    onPressed: () => pushScreen(context, const SignUpScreen()),
                     style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
                     child: Text('Create one', style: text.bodyLarge?.copyWith(color: AppColors.link, fontWeight: FontWeight.w800)),
                   ),

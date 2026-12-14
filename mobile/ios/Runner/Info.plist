@@ -6,6 +6,8 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Sign in to FreelanceHQ with Face ID instead of typing your password.</string>
 	<key>CFBundleDisplayName</key>
 	<string>Freelancehq Mobile</string>
 	<key>CFBundleExecutable</key>

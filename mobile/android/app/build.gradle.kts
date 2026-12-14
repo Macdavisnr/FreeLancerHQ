@@ -43,3 +43,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Theme.AppCompat (styles.xml): the Face ID / fingerprint dialog crashes on Android 8 and older without it.
+    implementation("androidx.appcompat:appcompat:1.7.0")
+}

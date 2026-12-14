@@ -414,3 +414,24 @@ CREATE INDEX IF NOT EXISTS rate_limit_hits_key_idx ON rate_limit_hits(key, hit_a
 -- Every login token carries the user's token_version. Changing or resetting the password adds 1,
 -- and requireAuth rejects tokens with an older number: all existing logins end at once.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0;
+
+-- ---------------------------------------------------------------------------
+-- Device keys: "Use Face ID" on the mobile app.
+-- When someone turns Face ID on, the phone gets its own long, random sign-in key and keeps it
+-- behind Face ID. We store only its SHA-256 hash (the key is 256 random bits, so a plain hash is
+-- enough; bcrypt is for guessable passwords). Each Face ID login swaps the key for a new one, so a
+-- copied key stops working once the real phone signs in again.
+-- token_version is the user's at creation: changing or resetting the password bumps the user's
+-- number, and every device key with the old one stops working too.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS device_keys (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id       UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name          TEXT        NOT NULL,                -- "iPhone", shown in a future devices list
+  key_hash      TEXT        NOT NULL,
+  token_version INTEGER     NOT NULL,
+  expires_at    TIMESTAMPTZ NOT NULL,
+  last_used_at  TIMESTAMPTZ,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS device_keys_user_idx ON device_keys(user_id);

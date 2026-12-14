@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/app_state.dart';
+import '../auth/face_id_offer.dart';
 import '../clients/clients_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../invoices/invoices_screen.dart';
@@ -37,6 +38,10 @@ class _AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     context.read<AppSettings>().load();
+    // Just logged in with a password? Offer Face ID once the dashboard is on screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) maybeOfferFaceId(context);
+    });
   }
 
   void _select(int i) {

@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../auth/account_sheet.dart';
 import '../auth/auth_controller.dart';
+import '../auth/face_id_offer.dart';
 import '../expenses/expenses_screen.dart';
 
 /// "More" tab: the account card, the other sections, and log out.
@@ -62,6 +63,7 @@ class MoreScreen extends StatelessWidget {
                         () => comingSoon(context, 'Calendar')),
                   ]),
                   const SizedBox(height: 16),
+                  const FaceIdSwitch(), // brings its own gap below, and hides on phones without Face ID
                   _MenuGroup([
                     _MenuItem(LucideIcons.user, AppColors.primaryDark, AppColors.primaryTint, 'Profile',
                         () => comingSoon(context, 'Profile')),

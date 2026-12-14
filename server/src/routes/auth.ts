@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs'
-import { createHmac, randomInt, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import { Router } from 'express'
 import { z } from 'zod'
 import { requireAuth, signResetToken, signSignupToken, signToken, verifyResetToken, verifySignupToken } from '../auth.js'
@@ -384,4 +384,91 @@ authRouter.post('/password/reset', async (req, res) => {
   } finally {
     db.release()
   }
+})
+
+// ---------------------------------------------------------------------------------------------
+// Device keys: "Use Face ID" on the mobile app (table device_keys in schema.sql explains the idea).
+//   POST   /devices         (logged in) turn Face ID on for this phone -> { deviceId, deviceKey }
+//   POST   /device-login    { deviceId, deviceKey } -> { token, user, deviceKey (a new one) }
+//   DELETE /devices/:id     (logged in) turn it off
+// ---------------------------------------------------------------------------------------------
+
+const DEVICE_KEY_DAYS = 90
+const MAX_DEVICES = 10
+const DEVICE_LOGIN_EXPIRED = 'Face ID sign-in has expired. Log in with your password to turn it on again.'
+
+const newDeviceKey = () => randomBytes(32).toString('base64url')
+const hashDeviceKey = (key: string) => createHash('sha256').update(key).digest('hex')
+
+const deviceSchema = z.object({ name: z.string().trim().min(1).max(60).default('Phone') })
+const deviceLoginSchema = z.object({ deviceId: z.uuid(), deviceKey: z.string().min(1).max(200) })
+
+// POST /api/auth/devices  (protected)
+authRouter.post('/devices', requireAuth, async (req, res) => {
+  const { name } = deviceSchema.parse(req.body ?? {})
+  const deviceKey = newDeviceKey()
+  const { rows } = await pool.query(
+    `INSERT INTO device_keys (user_id, name, key_hash, token_version, expires_at)
+     SELECT id, $2, $3, token_version, now() + make_interval(days => $4) FROM users WHERE id = $1
+     RETURNING id, expires_at AS "expiresAt"`,
+    [req.userId, name, hashDeviceKey(deviceKey), DEVICE_KEY_DAYS],
+  )
+  // Keep the newest few: old phones drop off instead of piling up.
+  await pool.query(
+    `DELETE FROM device_keys WHERE user_id = $1 AND id NOT IN
+       (SELECT id FROM device_keys WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2)`,
+    [req.userId, MAX_DEVICES],
+  )
+  res.status(201).json({ deviceId: rows[0].id, deviceKey, expiresAt: rows[0].expiresAt })
+})
+
+// POST /api/auth/device-login
+authRouter.post('/device-login', async (req, res) => {
+  const { deviceId, deviceKey } = deviceLoginSchema.parse(req.body)
+  const db = await pool.connect()
+  try {
+    await db.query('BEGIN')
+    // FOR UPDATE: two simultaneous logins with the same key take turns, so only one can swap it.
+    const { rows } = await db.query(
+      `SELECT d.key_hash, (d.expires_at < now()) AS expired, (d.token_version <> u.token_version) AS stale,
+              u.token_version AS "tokenVersion"
+       FROM device_keys d JOIN users u ON u.id = d.user_id
+       WHERE d.id = $1 FOR UPDATE OF d`,
+      [deviceId],
+    )
+    const row = rows[0]
+    if (!row) throw new HttpError(401, DEVICE_LOGIN_EXPIRED)
+
+    const given = Buffer.from(hashDeviceKey(deviceKey), 'hex')
+    const matches = timingSafeEqual(given, Buffer.from(row.key_hash, 'hex'))
+    if (!matches || row.expired || row.stale) {
+      // A wrong key for a real device id most likely means an old, copied key: remove the device
+      // so neither copy works. The person turns Face ID on again after a password login.
+      await db.query('DELETE FROM device_keys WHERE id = $1', [deviceId])
+      await db.query('COMMIT')
+      throw new HttpError(401, DEVICE_LOGIN_EXPIRED)
+    }
+
+    const nextKey = newDeviceKey()
+    const updated = await db.query(
+      `UPDATE device_keys SET key_hash = $2, expires_at = now() + make_interval(days => $3), last_used_at = now()
+       WHERE id = $1 RETURNING user_id`,
+      [deviceId, hashDeviceKey(nextKey), DEVICE_KEY_DAYS],
+    )
+    const user = await db.query(`SELECT ${USER_COLUMNS} FROM users WHERE id = $1`, [updated.rows[0].user_id])
+    await db.query('COMMIT')
+    res.json({ token: signToken(updated.rows[0].user_id, row.tokenVersion), user: user.rows[0], deviceKey: nextKey })
+  } catch (err) {
+    await db.query('ROLLBACK').catch(() => {})
+    throw err
+  } finally {
+    db.release()
+  }
+})
+
+// DELETE /api/auth/devices/:id  (protected). Answers 204 even if it was already gone.
+authRouter.delete('/devices/:id', requireAuth, async (req, res) => {
+  const id = z.uuid('Invalid device id.').parse(req.params.id)
+  await pool.query('DELETE FROM device_keys WHERE id = $1 AND user_id = $2', [id, req.userId])
+  res.status(204).end()
 })

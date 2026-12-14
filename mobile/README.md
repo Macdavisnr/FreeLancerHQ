@@ -7,13 +7,16 @@ It's a Flutter app that talks to the same REST API as the FreelanceHQ web app. I
 ## Features
 
 - **Log in** with your FreelanceHQ account. The session token is stored in the iOS Keychain / Android Keystore.
+- **Sign up** in three steps, like the web app: name, email and account currency → the 6-digit code sent by email → a password. Signing up by SMS isn't on mobile yet.
+- **Forgot password:** email → code → new password, which logs out every other device and signs you in.
+- **Face ID** (Touch ID / fingerprint on other phones): offered once after a password login, with an on/off switch in More. Then "Use Face ID" on the login screen signs in with a key the server issued to this phone (90 days, renewed at each use, cancelled by a password change). Logging out keeps it.
 - **Home:** revenue this month (and the change vs last month), outstanding invoices, this month's expenses, what's due soon, and notifications.
 - **Invoices:** filter by status, view an invoice, record payments, share the client's payment link, and create invoices in 3 steps (details → items → review).
 - **Clients:** search, view billed / outstanding totals, related projects and invoices, call or email a client, and add or edit clients.
 - **Projects:** progress from tasks, tick tasks off, add and delete tasks, change status, and add or edit projects.
 - **Expenses:** monthly total, filter by category, and add, edit or delete expenses.
 
-Not built yet (they show a "coming soon" message): sign up, forgot password, Face ID, receipt scanning, reports, proposals, documents, calendar, profile and settings.
+Not built yet (they show a "coming soon" message): receipt scanning, reports, proposals, documents, calendar, profile and settings.
 
 ## Requirements
 
@@ -102,7 +105,27 @@ flutter analyze
 flutter test
 ```
 
-`test/screens_test.dart` renders every screen at iPhone size, at normal and 130% text size, against a fake API that returns the same JSON shapes as the real server. A change to the API's response shape, or a layout that overflows, fails the tests.
+`test/screens_test.dart` renders every screen at iPhone size, at normal and 130% text size, against a fake API that returns the same JSON shapes as the real server. A change to the API's response shape, or a layout that overflows, fails the tests. `test/auth_flows_test.dart` walks through sign-up and password reset the same way, including on a small phone at 130% text. `test/face_id_test.dart` covers Face ID with a fake prompt. `test/crash_handling_test.dart` covers the crash screen.
+
+### End to end, against the real API
+
+`integration_test/auth_e2e_test.dart` taps through the real app on a simulator or device: it signs up, logs out, resets the password, then checks that the old password fails and the new one works. It needs the API running locally in development mode (with no email provider set, so the code appears on screen):
+
+```bash
+yarn dev:server                                      # from the repo root
+cd mobile && flutter test integration_test -d <device id from `flutter devices`>
+```
+
+`integration_test/face_id_e2e_test.dart` does the same for Face ID on an iOS simulator; its header explains how to enrol a simulated face and answer the prompts from the Mac.
+
+Each run adds one "E2E Tester" account with an `@freelancehq.test` email to your development database. It isn't part of `flutter test` or CI.
+
+When it finishes, Flutter removes the app from the device, but iOS keeps the test account's login in the Keychain. To get the app back on the login screen:
+
+```bash
+xcrun simctl keychain <device id> reset   # simulator only: clears its saved logins
+flutter run -d <device id>
+```
 
 ## Keeping in sync with the API
 
