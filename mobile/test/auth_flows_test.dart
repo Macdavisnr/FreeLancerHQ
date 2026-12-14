@@ -217,6 +217,6 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Back to log in'));
     await t.pumpAndSettle();
-    expect(find.text('Use Face ID'), findsOneWidget);
+    expect(find.text('No account yet?'), findsOneWidget);
   });
 }

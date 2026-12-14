@@ -101,6 +101,23 @@ class AuthRepository {
     return _signedIn(data);
   }
 
+  // ── Face ID: a device key from the server (see device_keys in server/db/schema.sql) ──
+
+  /// POST /api/auth/devices (signed in) -> this phone's id and key.
+  Future<(String id, String key)> addDevice(String name) async {
+    final data = await _api.post('/auth/devices', {'name': name});
+    return (data['deviceId'] as String, data['deviceKey'] as String);
+  }
+
+  /// POST /api/auth/device-login -> signed in, plus the NEW key to keep (each one is used once).
+  Future<(User, String)> deviceLogin(String id, String key) async {
+    final data = await _api.post('/auth/device-login', {'deviceId': id, 'deviceKey': key});
+    return (await _signedIn(data), data['deviceKey'] as String);
+  }
+
+  /// DELETE /api/auth/devices/:id (signed in)
+  Future<void> removeDevice(String id) => _api.delete('/auth/devices/$id');
+
   /// { token, user } -> keep the token in the Keychain and return the user.
   Future<User> _signedIn(dynamic data) async {
     await _api.tokens.write(data['token'] as String);

@@ -140,7 +140,8 @@ Vercel deploys only the web app and API. It skips `mobile/` (`.vercelignore`), a
 - Payment-provider secret keys are encrypted at rest (AES-256-GCM) and never sent back to the browser.
 - Paystack webhooks are verified with HMAC-SHA512 signatures; payment amounts are checked against what the server requested.
 - Uploads: allow-listed file types, a size limit, random storage keys. Files go straight between the browser and storage through presigned URLs that expire within minutes; only safe types (PDF, images, text) may be previewed, everything else is downloaded.
-- Changing or resetting a password ends every other login (token versioning).
+- Changing or resetting a password ends every other login (token versioning), including Face ID on phones.
+- Face ID on the mobile app uses a per-device sign-in key (256-bit random, stored only as a SHA-256 hash, valid 90 days). It is swapped for a new one at every use, and a replayed old key removes the device.
 - Public invoice links use 256-bit random tokens and reveal nothing about other data.
 
 ## Roadmap
