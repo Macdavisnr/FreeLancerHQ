@@ -107,6 +107,10 @@ yarn dev          # app on http://localhost:5180 (proxies /api to the API)
 | `yarn build` | Type-check and build the front end |
 | `yarn lint` | ESLint |
 | `yarn --cwd server db:migrate` | Apply `server/db/schema.sql` |
+| `yarn --cwd server typecheck` | Type-check the API and its tests |
+| `yarn --cwd server test` | API tests against a separate `freelancehq_test` database (created on first run; set `TEST_DATABASE_URL` to use another) |
+
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, type-checks, builds and tests for the web app, API and mobile app on every pull request and on pushes to `develop` and `main`.
 
 ## Project structure
 
@@ -142,7 +146,7 @@ Vercel deploys only the web app and API. It skips `mobile/` (`.vercelignore`), a
 ## Roadmap
 
 - Deployment (Vercel), cloud file storage, production database
-- Automated tests
+- More automated tests (the API's sign-up, login, invoice, payment and account-privacy rules are covered; web screens are not yet)
 
 ## License
 
