@@ -119,12 +119,39 @@ Object? fakeResponse(String path) => switch (path) {
       _ => null,
     };
 
+/// The fake server's answers to sign-up and password reset. The right code is always 123456.
+(int, Map<String, dynamic>)? fakeAuthFlow(String path, Map body) {
+  const user = {'id': 'u2', 'name': 'Ada Lovelace', 'email': 'ada@example.com', 'emailVerified': true, 'phoneVerified': false};
+  const sent = {'destination': 'a***@example.com', 'expiresInSeconds': 600, 'resendInSeconds': 30, 'devCode': '123456'};
+  const wrongCode = (400, {'error': 'That code is not correct. 4 attempts left.'});
+  return switch (path) {
+    '/api/auth/register/start' => (201, {...sent, 'signupId': 'signup-1', 'channel': 'email'}),
+    '/api/auth/register/resend' => (200, {...sent, 'signupId': 'signup-1', 'channel': 'email'}),
+    '/api/auth/register/verify' => body['code'] == '123456' ? (200, {'signupToken': 'signup-token'}) : wrongCode,
+    '/api/auth/register/complete' => (201, {'token': 'new-token', 'user': user}),
+    '/api/auth/password/forgot' => (200, sent),
+    '/api/auth/password/verify' => body['code'] == '123456' ? (200, {'resetToken': 'reset-token'}) : wrongCode,
+    '/api/auth/password/reset' => (200, {'token': 'reset-login-token', 'user': user}),
+    _ => null,
+  };
+}
+
 class FakeAdapter implements HttpClientAdapter {
   final requests = <String>[];
+
+  /// Request bodies by path, newest last, so tests can check what was sent.
+  final bodies = <String, List<Map>>{};
 
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     requests.add('${options.method} ${options.path}');
+    final body = options.data is Map ? options.data as Map : const {};
+    (bodies[options.path] ??= []).add(body);
+    final auth = fakeAuthFlow(options.uri.path, body);
+    if (auth != null) {
+      return ResponseBody.fromString(jsonEncode(auth.$2), auth.$1,
+          headers: {Headers.contentTypeHeader: [Headers.jsonContentType]});
+    }
     if (options.uri.path == '/api/auth/login') {
       // The password "right" logs in; anything else gets the server's 401.
       final ok = (options.data as Map)['password'] == 'right';
@@ -136,10 +163,10 @@ class FakeAdapter implements HttpClientAdapter {
         headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
       );
     }
-    final body = fakeResponse(options.uri.path);
+    final response = fakeResponse(options.uri.path);
     return ResponseBody.fromString(
-      jsonEncode(body ?? {'error': 'Not found in fake: ${options.uri.path}'}),
-      body == null ? 404 : 200,
+      jsonEncode(response ?? {'error': 'Not found in fake: ${options.uri.path}'}),
+      response == null ? 404 : 200,
       headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
     );
   }

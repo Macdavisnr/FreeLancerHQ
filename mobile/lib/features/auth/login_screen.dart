@@ -6,6 +6,8 @@ import '../../core/api_client.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import 'auth_controller.dart';
+import 'forgot_password_screen.dart';
+import 'sign_up_screen.dart';
 
 /// Matches the mobile "Login" design: purple header, form on white.
 class LoginScreen extends StatefulWidget {
@@ -105,7 +107,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () => comingSoon(context, 'Password reset'),
+                  onPressed: () => pushScreen(context, ForgotPasswordScreen(email: _email.text)),
                   child: const Text('Forgot password?'),
                 ),
               ),
@@ -143,7 +145,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   Text('No account yet?', style: text.bodyLarge?.copyWith(color: AppColors.muted)),
                   TextButton(
-                    onPressed: () => comingSoon(context, 'Sign up'),
+                    onPressed: () => pushScreen(context, const SignUpScreen()),
                     style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
                     child: Text('Create one', style: text.bodyLarge?.copyWith(color: AppColors.link, fontWeight: FontWeight.w800)),
                   ),

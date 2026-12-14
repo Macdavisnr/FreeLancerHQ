@@ -10,6 +10,9 @@ class AuthController extends ChangeNotifier {
   AuthController(this._repo);
   final AuthRepository _repo;
 
+  /// For the sign-up and reset screens' middle steps, which don't change who is signed in.
+  AuthRepository get repo => _repo;
+
   AuthStatus status = AuthStatus.unknown; // "unknown" = still checking the saved token
   User? user;
   bool signingOut = false; // shows the "Signing you out…" overlay (main.dart)
@@ -26,8 +29,18 @@ class AuthController extends ChangeNotifier {
 
   /// Throws ApiException (e.g. "Incorrect email or password.") for the screen to display.
   /// Takes at least 0.7s either way, so the spinner reads as "checking", not a flicker.
-  Future<void> login(String email, String password) async {
-    user = await atLeast(_repo.login(email, password));
+  Future<void> login(String email, String password) => _signIn(_repo.login(email, password));
+
+  /// The last step of sign-up: creates the account and signs straight in.
+  Future<void> completeSignup(String signupToken, String password, String confirmPassword) =>
+      _signIn(_repo.completeSignup(signupToken, password, confirmPassword));
+
+  /// The last step of "forgot password": sets the new password and signs straight in.
+  Future<void> resetPassword(String resetToken, String password, String confirmPassword) =>
+      _signIn(_repo.resetPassword(resetToken, password, confirmPassword));
+
+  Future<void> _signIn(Future<User> request) async {
+    user = await atLeast(request);
     status = AuthStatus.signedIn;
     notifyListeners();
   }
