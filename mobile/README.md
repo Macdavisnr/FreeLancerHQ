@@ -117,6 +117,13 @@ cd mobile && flutter test integration_test -d <device id from `flutter devices`>
 
 Each run adds one "E2E Tester" account with an `@freelancehq.test` email to your development database. It isn't part of `flutter test` or CI.
 
+When it finishes, Flutter removes the app from the device, but iOS keeps the test account's login in the Keychain. To get the app back on the login screen:
+
+```bash
+xcrun simctl keychain <device id> reset   # simulator only: clears its saved logins
+flutter run -d <device id>
+```
+
 ## Keeping in sync with the API
 
 The models in `lib/features/*/*_api.dart` mirror the web app's `src/types/*.ts`. If the API adds or renames a field, update the matching Dart model and the fake responses in `test/screens_test.dart`.
