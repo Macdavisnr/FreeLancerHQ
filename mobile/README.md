@@ -1,0 +1,107 @@
+# FreelanceHQ Mobile
+
+The iOS and Android app for **FreelanceHQ**: clients, projects, invoices, payments and expenses for freelancers, in your pocket.
+
+It's a Flutter app that talks to the same REST API as the FreelanceHQ web app. It has no backend of its own.
+
+## Features
+
+- **Log in** with your FreelanceHQ account. The session token is stored in the iOS Keychain / Android Keystore.
+- **Home:** revenue this month (and the change vs last month), outstanding invoices, this month's expenses, what's due soon, and notifications.
+- **Invoices:** filter by status, view an invoice, record payments, share the client's payment link, and create invoices in 3 steps (details → items → review).
+- **Clients:** search, view billed / outstanding totals, related projects and invoices, call or email a client, and add or edit clients.
+- **Projects:** progress from tasks, tick tasks off, add and delete tasks, change status, and add or edit projects.
+- **Expenses:** monthly total, filter by category, and add, edit or delete expenses.
+
+Not built yet (they show a "coming soon" message): sign up, forgot password, Face ID, receipt scanning, reports, proposals, documents, calendar, profile and settings.
+
+## Requirements
+
+- Flutter with Dart SDK `^3.12`
+- Xcode with an iOS 15.0+ simulator (for iOS)
+- Android Studio with an emulator (for Android)
+- The FreelanceHQ API running locally (see below)
+
+## Getting started
+
+### 1. Start the API
+
+The API lives in the FreelanceHQ web project. From that project's folder:
+
+```bash
+yarn dev:server   # API on http://localhost:4000
+```
+
+### 2. Install and run
+
+```bash
+flutter pub get
+flutter run                       # pick a device when asked
+flutter run -d <device-id>        # or a specific one (see `flutter devices`)
+```
+
+If an iOS build fails with `xcodebuild encountered an error (74)` right after packages change, run the same command again. Xcode is still resolving Swift packages.
+
+### Configuration
+
+Two values are passed at run/build time with `--dart-define`:
+
+| Name      | What it is                                       | Default                 |
+| --------- | ------------------------------------------------ | ----------------------- |
+| `API_URL` | The FreelanceHQ API                              | `http://localhost:4000` |
+| `WEB_URL` | The web app, used for shareable invoice links    | `http://localhost:5180` |
+
+```bash
+flutter run --dart-define=API_URL=https://api.example.com --dart-define=WEB_URL=https://app.example.com
+```
+
+### Android emulator
+
+The emulator reaches your computer at `10.0.2.2`, not `localhost`:
+
+```bash
+flutter run --dart-define=API_URL=http://10.0.2.2:4000
+```
+
+Android blocks plain `http://` by default. For local development, add `android:usesCleartextTraffic="true"` to the `<application>` tag in `android/app/src/debug/AndroidManifest.xml`. Release builds should use HTTPS.
+
+## Project structure
+
+```
+lib/
+├── main.dart              App entry: creates the API client and providers, chooses login vs app
+├── core/                  Shared by every feature
+│   ├── api_client.dart    HTTP client (Dio): base URL, auth header, { error } → ApiException
+│   ├── app_state.dart     DataChanges (refresh after edits) and AppSettings (home currency)
+│   ├── config.dart        API_URL / WEB_URL
+│   ├── format.dart        Money and date formatting
+│   ├── theme.dart         Colours, Plus Jakarta Sans, component styles
+│   ├── token_storage.dart Secure token storage
+│   └── widgets.dart       Reusable UI: cards, badges, filter pills, forms, loading/error states
+└── features/              One folder per area
+    ├── auth/              Login, session restore, logout
+    ├── shell/             Bottom tab bar
+    ├── dashboard/  invoices/  clients/  projects/  expenses/  notifications/  more/
+```
+
+Each feature folder follows the same pattern:
+
+- `*_api.dart`: the models (mirroring the web app's TypeScript types) and the calls to that part of the API.
+- `*_screen.dart`: the UI.
+
+Screens never build URLs themselves.
+
+After anything is created, edited or deleted, the screen calls `DataChanges.changed()`. Every open list then reloads quietly, so the dashboard, lists and detail pages stay in sync.
+
+## Tests
+
+```bash
+flutter analyze
+flutter test
+```
+
+`test/screens_test.dart` renders every screen at iPhone size, at normal and 130% text size, against a fake API that returns the same JSON shapes as the real server. A change to the API's response shape, or a layout that overflows, fails the tests.
+
+## Keeping in sync with the API
+
+The models in `lib/features/*/*_api.dart` mirror the web app's `src/types/*.ts`. If the API adds or renames a field, update the matching Dart model and the fake responses in `test/screens_test.dart`.
