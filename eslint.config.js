@@ -6,8 +6,8 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  // server/ is a separate Node project with its own tsconfig and dependencies
-  globalIgnores(['dist', 'server']),
+  // server/ is a separate Node project and mobile/ is the Flutter app; each has its own tooling
+  globalIgnores(['dist', 'server', 'mobile']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

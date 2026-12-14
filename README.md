@@ -2,6 +2,8 @@
 
 All-in-one workspace for freelancers: manage clients, projects, invoices, payments and expenses in one place. Built with React, TypeScript, Vite and Tailwind CSS on the front end, and Node.js, Express and PostgreSQL on the back end.
 
+The repo also holds the Flutter mobile app in [`mobile/`](mobile/README.md). It talks to the same API as the web app.
+
 ## Features
 
 - **Dashboard**: revenue this month vs last month, outstanding invoices, expenses, active projects and an "Upcoming" list of deadlines, due tasks, meetings and invoice due dates.
@@ -123,7 +125,10 @@ server/
   src/storage.ts     file storage: local disk (dev) or S3/R2, presigned URLs
   src/notifications.ts  alerts, emails and the scheduled jobs
   src/scheduler.ts   hourly timer; /api/cron/run for serverless hosts
+mobile/              Flutter app (iOS and Android); see mobile/README.md
 ```
+
+Vercel deploys only the web app and API. It skips `mobile/` (`.vercelignore`), and a push that only changes `mobile/` doesn't trigger a deploy (`ignoreCommand` in `vercel.json`).
 
 ## Security notes
 
