@@ -63,6 +63,32 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ───────────── Profile ─────────────
+
+  Future<void> updateProfile({
+    required String name,
+    required String title,
+    required String email,
+    required String phone,
+    required String bio,
+  }) async {
+    user = await _repo.updateProfile(name: name, title: title, email: email, phone: phone, bio: bio);
+    notifyListeners();
+  }
+
+  /// Changes the password. The server cancels every Face ID key when it does, so this phone's is
+  /// forgotten too. Returns true if Face ID was on (the screen says it was turned off).
+  Future<bool> changePassword(String currentPassword, String newPassword) async {
+    await _repo.changePassword(currentPassword, newPassword);
+    final faceIdWasOn = faceIdEnabled;
+    if (faceIdWasOn) {
+      await _deviceKeys.clear();
+      faceIdEnabled = false;
+      notifyListeners();
+    }
+    return faceIdWasOn;
+  }
+
   // ───────────── Face ID ─────────────
 
   Future<void> loadFaceId() async {
