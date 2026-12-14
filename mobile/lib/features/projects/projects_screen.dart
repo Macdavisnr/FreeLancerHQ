@@ -33,6 +33,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.large(
+        heroTag: null,
         tooltip: 'New project',
         onPressed: () => pushScreen(context, const ProjectFormScreen()),
         child: const Icon(LucideIcons.plus, size: 32),

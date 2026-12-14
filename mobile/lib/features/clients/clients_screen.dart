@@ -27,6 +27,9 @@ class _ClientsScreenState extends State<ClientsScreen> {
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.large(
+        // All tabs stay alive, so several "+" buttons are on screen at once as far as Flutter
+        // knows; with the default shared hero tag, opening any full screen made them clash.
+        heroTag: null,
         tooltip: 'Add client',
         onPressed: () => pushScreen(context, const ClientFormScreen()),
         child: const Icon(LucideIcons.plus, size: 32),

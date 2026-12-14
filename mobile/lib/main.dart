@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'core/api_client.dart';
 import 'core/app_state.dart';
 import 'core/config.dart';
+import 'core/crash_handling.dart';
 import 'core/theme.dart';
 import 'core/token_storage.dart';
 import 'features/auth/auth_controller.dart';
@@ -19,6 +20,7 @@ import 'features/shell/app_shell.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  installCrashHandlers(); // friendly screen / message instead of a grey box or silence
 
   // Build the pieces once, bottom-up: storage -> client -> repository -> controller.
   final api = ApiClient(baseUrl: apiBaseUrl, tokens: TokenStorage());
@@ -37,6 +39,7 @@ void main() {
       ChangeNotifierProvider.value(value: auth),
       ChangeNotifierProvider(create: (_) => DataChanges()),
       ChangeNotifierProvider.value(value: settings),
+      ChangeNotifierProvider(create: (_) => AppRestart()),
       Provider.value(value: DashboardApi(api)),
       Provider.value(value: InvoiceApi(api)),
       Provider.value(value: ClientApi(api)),
@@ -57,10 +60,13 @@ class FreelanceHQApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthController>();
+    final restart = context.watch<AppRestart>();
     return MaterialApp(
       // A new key when signing in or out builds a fresh Navigator, so no screen from the
-      // other side stays in the history: back / swipe-back can't return to it.
-      key: ValueKey(auth.status == AuthStatus.signedIn),
+      // other side stays in the history: back / swipe-back can't return to it. The crash
+      // screen's "Back to home" does the same through AppRestart.
+      key: ValueKey((auth.status == AuthStatus.signedIn, restart.generation)),
+      scaffoldMessengerKey: scaffoldMessengerKey,
       title: 'FreelanceHQ',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(googleFonts: googleFonts),
