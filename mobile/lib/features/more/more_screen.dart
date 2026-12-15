@@ -9,6 +9,7 @@ import '../auth/account_sheet.dart';
 import '../auth/auth_controller.dart';
 import '../auth/face_id_offer.dart';
 import '../calendar/calendar_screen.dart';
+import '../documents/documents_screen.dart';
 import '../expenses/expenses_screen.dart';
 import '../proposals/proposals_screen.dart';
 import '../reports/reports_screen.dart';
@@ -63,7 +64,7 @@ class MoreScreen extends StatelessWidget {
                     _MenuItem(LucideIcons.receipt, AppColors.red, AppColors.redSoft, 'Expenses',
                         () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ExpensesScreen()))),
                     _MenuItem(LucideIcons.folder, AppColors.blue, AppColors.blueSoft, 'Documents',
-                        () => comingSoon(context, 'Documents')),
+                        () => pushScreen(context, const DocumentsScreen())),
                     _MenuItem(LucideIcons.calendarDays, AppColors.amber, AppColors.amberSoft, 'Calendar',
                         () => pushScreen(context, const CalendarScreen())),
                   ]),

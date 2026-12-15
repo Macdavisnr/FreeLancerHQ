@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../invoices/invoice_api.dart';
+import '../documents/documents_panel.dart';
 import '../invoices/invoices_screen.dart';
 import '../invoices/new_invoice_screen.dart';
 import '../projects/project_api.dart';
@@ -127,6 +128,7 @@ class _ClientBody extends StatelessWidget {
           const AppCard(child: Text('No invoices yet.', style: TextStyle(color: AppColors.muted)))
         else
           for (final i in invoices) Padding(padding: const EdgeInsets.only(bottom: 12), child: InvoiceCard(i, compact: true)),
+        DocumentsPanel(clientId: c.id, showOwner: true, emptyMessage: 'No documents for ${c.name} yet.'),
       ],
     );
   }

@@ -8,6 +8,8 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Sign in to FreelanceHQ with Face ID instead of typing your password.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose photos to upload to your documents.</string>
 	<key>CFBundleDisplayName</key>
 	<string>Freelancehq Mobile</string>
 	<key>CFBundleExecutable</key>

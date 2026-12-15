@@ -13,6 +13,8 @@ import 'features/auth/signing_out_overlay.dart';
 import 'features/calendar/calendar_api.dart';
 import 'features/clients/client_api.dart';
 import 'features/dashboard/dashboard_api.dart';
+import 'features/documents/device_files.dart';
+import 'features/documents/document_api.dart';
 import 'features/expenses/expense_api.dart';
 import 'features/invoices/invoice_api.dart';
 import 'features/notifications/notification_api.dart';
@@ -52,6 +54,8 @@ void main() {
       Provider.value(value: ProposalApi(api)),
       Provider.value(value: ReportApi(api)),
       Provider.value(value: CalendarApi(api)),
+      Provider.value(value: DocumentApi(api)),
+      Provider<DeviceFiles>.value(value: appDeviceFiles),
     ],
     child: const FreelanceHQApp(),
   ));
