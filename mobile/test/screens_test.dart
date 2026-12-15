@@ -8,6 +8,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:intl/intl.dart';
 import 'package:freelancehq_mobile/core/api_client.dart';
 import 'package:freelancehq_mobile/core/app_state.dart';
@@ -25,6 +26,8 @@ import 'package:freelancehq_mobile/features/calendar/calendar_api.dart';
 import 'package:freelancehq_mobile/features/clients/client_api.dart';
 import 'package:freelancehq_mobile/features/clients/client_detail_screen.dart';
 import 'package:freelancehq_mobile/features/dashboard/dashboard_api.dart';
+import 'package:freelancehq_mobile/features/documents/device_files.dart';
+import 'package:freelancehq_mobile/features/documents/document_api.dart';
 import 'package:freelancehq_mobile/features/dashboard/dashboard_screen.dart';
 import 'package:freelancehq_mobile/features/expenses/expense_api.dart';
 import 'package:freelancehq_mobile/features/expenses/expense_form_screen.dart';
@@ -324,6 +327,118 @@ class FakeAdapter implements HttpClientAdapter {
     return null;
   }
 
+  /// Documents on the fake server: a contract filed under the Brand site project, and an unfiled sheet.
+  final documents = <Map<String, dynamic>>[
+    {'id': 'doc-1', 'name': 'Contract.pdf', 'mimeType': 'application/pdf', 'size': 245760,
+     'createdAt': '2026-10-02T09:00:00.000Z', 'clientId': clientId, 'clientName': 'BrightLabs',
+     'projectId': projectId, 'projectName': 'Brand site'},
+    {'id': 'doc-2', 'name': 'Budget.xlsx', 'mimeType': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+     'size': 18000, 'createdAt': '2026-10-01T09:00:00.000Z', 'clientId': null, 'clientName': null,
+     'projectId': null, 'projectName': null},
+  ];
+
+  /// Bytes "in storage" by key, the upload tickets handed out, and the headers each file PUT came with.
+  final stored = <String, List<int>>{};
+  final _tickets = <String, (String, String)>{}; // put token -> (key, content type)
+  final filePutHeaders = <Map<String, dynamic>>[];
+
+  /// Makes the next upload to storage fail (the step between the two API calls).
+  bool failNextFilePut = false;
+
+  static const _types = {
+    'pdf': 'application/pdf', 'png': 'image/png', 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'txt': 'text/plain',
+    'csv': 'text/csv', 'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'zip': 'application/zip',
+  };
+
+  /// The document routes and the local-disk storage links, like server/src/routes/documents.ts
+  /// and files.ts (types, size limit, links, "did the upload arrive?").
+  Future<ResponseBody?> _documents(RequestOptions options, Stream<Uint8List>? requestStream, Map body) async {
+    final method = options.method, path = options.uri.path;
+    if (path.startsWith('/api/files/put-') && method == 'PUT') {
+      filePutHeaders.add(Map.of(options.headers));
+      if (failNextFilePut) {
+        failNextFilePut = false;
+        return ResponseBody.fromString('<Error>InternalError</Error>', 500);
+      }
+      final ticket = _tickets[path.split('/').last];
+      if (ticket == null) return _json({'error': 'This upload link is invalid or has expired.'}, 403);
+      if (options.contentType != ticket.$2) return _json({'error': 'Wrong Content-Type for this upload link.'}, 403);
+      stored[ticket.$1] = await requestStream!.expand((chunk) => chunk).toList();
+      return ResponseBody.fromString('', 200);
+    }
+    if (path.startsWith('/api/files/get-') && method == 'GET') {
+      final doc = documents.where((d) => d['id'] == path.split('get-').last).firstOrNull;
+      final bytes = doc == null ? null : (stored[doc['id']] ?? utf8.encode('bytes of ${doc['name']}'));
+      if (bytes == null) return _json({'error': 'This file is missing from storage.'}, 404);
+      return ResponseBody(Stream.value(Uint8List.fromList(bytes)), 200);
+    }
+    if (!path.startsWith('/api/documents')) return null;
+    Map<String, dynamic>? linkError() {
+      final project = body['projectId'], client = body['clientId'];
+      if (project != null && project != projectId && project != 'p2') return {'error': 'Choose one of your projects.'};
+      if (client != null && client != clientId && client != 'c2') return {'error': 'Choose one of your clients.'};
+      return null;
+    }
+
+    if (path == '/api/documents' && method == 'GET') {
+      final q = options.queryParameters;
+      return _json({
+        'documents': documents
+            .where((d) => (q['clientId'] == null || d['clientId'] == q['clientId']) &&
+                (q['projectId'] == null || d['projectId'] == q['projectId']))
+            .toList(),
+      }, 200);
+    }
+    if (path == '/api/documents/uploads' && method == 'POST') {
+      final name = body['name'] as String;
+      final type = _types[name.split('.').last.toLowerCase()];
+      if (type == null) {
+        return _json({'error': 'That type of file is not supported. Use PDF, images, Office documents, text/CSV or ZIP.'}, 415);
+      }
+      if (body['size'] == 0) return _json({'error': 'That file is empty.'}, 400);
+      if ((body['size'] as int) > 10 * 1024 * 1024) return _json({'error': 'Files can be at most 10 MB.'}, 413);
+      if (linkError() != null) return _json(linkError()!, 400);
+      final token = 'put-${_tickets.length + 1}';
+      final key = 'u/key-${_tickets.length + 1}';
+      _tickets[token] = (key, type);
+      // Like the local-disk driver: a path on the API's own address, not a full URL.
+      return _json({'key': key, 'contentType': type, 'uploadUrl': '/api/files/$token'}, 200);
+    }
+    if (path == '/api/documents' && method == 'POST') {
+      final key = body['key'] as String;
+      final bytes = stored[key];
+      if (bytes == null) return _json({'error': 'The upload did not arrive. Please try again.'}, 400);
+      if (linkError() != null) return _json(linkError()!, 400);
+      final name = body['name'] as String;
+      final project = body['projectId'] as String?;
+      final client = project != null ? clientId : body['clientId'] as String?; // a project files under its client
+      final doc = {
+        'id': 'doc-${documents.length + 1}', 'name': name, 'mimeType': _types[name.split('.').last.toLowerCase()],
+        'size': bytes.length, 'createdAt': DateTime.now().toUtc().toIso8601String(), 'clientId': client,
+        'clientName': client == null ? null : 'BrightLabs', 'projectId': project,
+        'projectName': project == null ? null : 'Brand site',
+      };
+      documents.insert(0, doc);
+      stored[doc['id'] as String] = bytes;
+      return _json({'document': doc}, 201);
+    }
+    final parts = path.split('/'); // ['', 'api', 'documents', id, ('link')]
+    final doc = documents.where((d) => d['id'] == parts[3]).firstOrNull;
+    if (doc == null) return _json({'error': 'Document not found.'}, 404);
+    if (parts.length == 5 && parts[4] == 'link' && method == 'GET') {
+      linkRequests.add(options.queryParameters['inline'] == '1');
+      return _json({'url': '/api/files/get-${doc['id']}'}, 200);
+    }
+    if (method == 'DELETE') {
+      documents.remove(doc);
+      return ResponseBody.fromString('', 204);
+    }
+    return null;
+  }
+
+  /// For each GET /api/documents/:id/link: was it asked for to view (inline)?
+  final linkRequests = <bool>[];
+
   /// Makes the next GET /api/settings fail like a dropped connection would.
   bool failNextSettingsLoad = false;
 
@@ -342,6 +457,8 @@ class FakeAdapter implements HttpClientAdapter {
       heldCalendar.add(gate);
       await gate.future;
     }
+    final document = await _documents(options, requestStream, body);
+    if (document != null) return document;
     final calendar = _calendar(options.method, options.uri.path, options.queryParameters, body);
     if (calendar != null) return calendar;
     switch ((options.method, options.uri.path)) {
@@ -416,7 +533,32 @@ class FakeAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// Stands in for the photo library, the Files app, the in-app viewer and the share sheet.
+class FakeDeviceFiles extends DeviceFiles {
+  List<XFile> photos = [];
+  List<XFile> files = [];
+  final viewed = <Uri>[];
+  final shared = <(List<int>, String)>[];
+
+  @override
+  Future<List<XFile>> pickPhotos() async => photos;
+  @override
+  Future<List<XFile>> pickFiles() async => files;
+  @override
+  Future<bool> view(Uri url) async {
+    viewed.add(url);
+    return true;
+  }
+
+  @override
+  Future<void> share(BuildContext context, List<int> bytes, Document doc) async => shared.add((bytes, doc.name));
+}
+
+/// The fake phone side of the screens pumped last (a fresh one each time).
+FakeDeviceFiles deviceFiles = FakeDeviceFiles();
+
 Widget app(Widget home, {double textScale = 1, bool animations = false}) {
+  deviceFiles = FakeDeviceFiles();
   final api = ApiClient(baseUrl: 'http://test', tokens: TokenStorage(), adapter: FakeAdapter());
   final auth = AuthController(AuthRepository(api))
     ..status = AuthStatus.signedIn
@@ -435,6 +577,8 @@ Widget app(Widget home, {double textScale = 1, bool animations = false}) {
       Provider.value(value: ProposalApi(api)),
       Provider.value(value: ReportApi(api)),
       Provider.value(value: CalendarApi(api)),
+      Provider.value(value: DocumentApi(api)),
+      Provider<DeviceFiles>.value(value: deviceFiles),
     ],
     child: MaterialApp(
       theme: buildAppTheme(googleFonts: false),
@@ -458,6 +602,7 @@ Future<(AuthController, FakeAdapter)> pumpRealApp(WidgetTester tester, {required
   addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
 
   final adapter = FakeAdapter();
+  deviceFiles = FakeDeviceFiles();
   final tokens = TokenStorage();
   if (signedIn) await tokens.write('test-token');
   final api = ApiClient(baseUrl: 'http://test', tokens: tokens, adapter: adapter);
@@ -479,6 +624,8 @@ Future<(AuthController, FakeAdapter)> pumpRealApp(WidgetTester tester, {required
       Provider.value(value: ProposalApi(api)),
       Provider.value(value: ReportApi(api)),
       Provider.value(value: CalendarApi(api)),
+      Provider.value(value: DocumentApi(api)),
+      Provider<DeviceFiles>.value(value: deviceFiles),
       ChangeNotifierProvider(create: (_) => AppRestart()),
     ],
     child: const FreelanceHQApp(googleFonts: false),

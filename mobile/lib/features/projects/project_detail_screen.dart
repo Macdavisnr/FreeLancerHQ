@@ -5,6 +5,7 @@ import '../../core/app_state.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../documents/documents_panel.dart';
 import 'project_api.dart';
 import 'project_form_screen.dart';
 
@@ -194,6 +195,7 @@ class _ProjectViewState extends State<_ProjectView> {
                 padding: EdgeInsets.only(top: 10),
                 child: Text('Swipe a task left to delete it.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.hint)),
               ),
+            DocumentsPanel(projectId: _p.id, emptyMessage: 'No documents for this project yet.'),
           ],
         ),
       ),

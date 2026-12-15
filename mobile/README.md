@@ -15,13 +15,14 @@ It's a Flutter app that talks to the same REST API as the FreelanceHQ web app. I
 - **Proposals** (in More): filter by status; read every section; draft → sent → accepted or declined, and turn an accepted one into a project (its deliverables become tasks). Write one by hand or let the AI draft it from the client's job post ("Write it with AI": you review it before saving), with editable deliverables, timeline, price lines (scaled to the budget when saved), questions and terms. Share sends it as text to any app.
 - **Reports** (in More, or Reports on the dashboard): this month's revenue, expenses, estimated profit and outstanding; revenue vs expenses for the last 6 months; each month's profit (losses in red). Export shares the same CSV file the web downloads.
 - **Calendar** (in More, or Calendar on the dashboard's Upcoming card): a month grid (swipe or use the arrows) with coloured dots for events, task due dates, project starts and deadlines, and invoice due dates. Tap a day for its list; items open their project or invoice. Add, edit (date, optional time, client, notes) and delete your own events.
+- **Documents** (in More, and on each client's and project's page): files with size, date and client / project. "Showing" filters the list and is where uploads are filed. Upload from the photo library (iPhone photos arrive as JPEG) or the Files app, several at once, up to 10 MB each. PDFs, images and text open in a viewer; any file can be saved or sent from the share sheet; delete asks first. Uploads go straight to storage without the login token, as on the web.
 - **Home:** revenue this month (and the change vs last month), outstanding invoices, this month's expenses, what's due soon, and notifications.
 - **Invoices:** filter by status, view an invoice, record payments, share the client's payment link, and create invoices in 3 steps (details → items → review).
 - **Clients:** search, view billed / outstanding totals, related projects and invoices, call or email a client, and add or edit clients.
 - **Projects:** progress from tasks, tick tasks off, add and delete tasks, change status, and add or edit projects.
 - **Expenses:** monthly total, filter by category, and add, edit or delete expenses.
 
-Not built yet (they show a "coming soon" message): receipt scanning and documents.
+Not built yet (it shows a "coming soon" message): receipt scanning.
 
 ## Requirements
 
@@ -110,7 +111,7 @@ flutter analyze
 flutter test
 ```
 
-`test/screens_test.dart` renders every screen at iPhone size, at normal and 130% text size, against a fake API that returns the same JSON shapes as the real server. A change to the API's response shape, or a layout that overflows, fails the tests. `test/auth_flows_test.dart` walks through sign-up and password reset the same way, including on a small phone at 130% text. `test/face_id_test.dart` covers Face ID with a fake prompt. `test/account_test.dart` covers Profile and Settings, `test/proposals_test.dart` Proposals, and `test/reports_calendar_test.dart` Reports and Calendar. `test/crash_handling_test.dart` covers the crash screen.
+`test/screens_test.dart` renders every screen at iPhone size, at normal and 130% text size, against a fake API that returns the same JSON shapes as the real server. A change to the API's response shape, or a layout that overflows, fails the tests. `test/auth_flows_test.dart` walks through sign-up and password reset the same way, including on a small phone at 130% text. `test/face_id_test.dart` covers Face ID with a fake prompt. `test/account_test.dart` covers Profile and Settings, `test/proposals_test.dart` Proposals, `test/reports_calendar_test.dart` Reports and Calendar, and `test/documents_test.dart` Documents. `test/crash_handling_test.dart` covers the crash screen.
 
 ### End to end, against the real API
 
