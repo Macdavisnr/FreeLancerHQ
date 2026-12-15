@@ -9,9 +9,11 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../auth/account_sheet.dart';
 import '../auth/auth_controller.dart';
+import '../calendar/calendar_screen.dart';
 import '../invoices/new_invoice_screen.dart';
 import '../notifications/notification_api.dart';
 import '../notifications/notifications_screen.dart';
+import '../reports/reports_screen.dart';
 import 'dashboard_api.dart';
 
 /// "Home" tab: welcome banner, stat cards, revenue chart and what's coming up.
@@ -397,7 +399,7 @@ class _WelcomeBanner extends StatelessWidget {
                           runSpacing: 10,
                           children: [
                             OutlinedButton.icon(
-                              onPressed: () => comingSoon(context, 'Reports'),
+                              onPressed: () => pushScreen(context, const ReportsScreen()),
                               icon: const Icon(LucideIcons.chartColumn, size: 18),
                               label: const Text('Reports'),
                               style: OutlinedButton.styleFrom(
@@ -664,7 +666,7 @@ class _UpcomingCard extends StatelessWidget {
             children: [
               Expanded(child: Text('Upcoming', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
               TextButton(
-                onPressed: () => comingSoon(context, 'Calendar'),
+                onPressed: () => pushScreen(context, const CalendarScreen()),
                 style: TextButton.styleFrom(foregroundColor: AppColors.primaryDark),
                 child: const Text('Calendar'),
               ),

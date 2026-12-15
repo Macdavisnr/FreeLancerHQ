@@ -1,5 +1,6 @@
 // Renders every screen at iPhone size against a fake API that returns the same JSON
 // shapes as the real server, so parsing errors and layout overflows fail the test.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -20,6 +21,7 @@ import 'package:freelancehq_mobile/features/auth/auth_repository.dart';
 import 'package:freelancehq_mobile/features/auth/face_id.dart';
 import 'package:freelancehq_mobile/features/auth/login_screen.dart';
 import 'package:freelancehq_mobile/features/auth/user.dart';
+import 'package:freelancehq_mobile/features/calendar/calendar_api.dart';
 import 'package:freelancehq_mobile/features/clients/client_api.dart';
 import 'package:freelancehq_mobile/features/clients/client_detail_screen.dart';
 import 'package:freelancehq_mobile/features/dashboard/dashboard_api.dart';
@@ -34,6 +36,7 @@ import 'package:freelancehq_mobile/features/notifications/notification_api.dart'
 import 'package:freelancehq_mobile/features/notifications/notifications_screen.dart';
 import 'package:freelancehq_mobile/features/projects/project_api.dart';
 import 'package:freelancehq_mobile/features/proposals/proposal_api.dart';
+import 'package:freelancehq_mobile/features/reports/report_api.dart';
 import 'package:freelancehq_mobile/main.dart';
 import 'package:freelancehq_mobile/features/projects/project_detail_screen.dart';
 import 'package:freelancehq_mobile/features/shell/app_shell.dart';
@@ -111,6 +114,16 @@ Object? fakeResponse(String path) => switch (path) {
       '/api/projects' => {'projects': [projectJson, {...projectJson, 'id': 'p2', 'name': 'Mobile app', 'status': 'not_started', 'deadline': null}]},
       '/api/projects/$projectId' => {'project': projectJson, 'tasks': taskJson},
       '/api/tasks' => {'tasks': taskJson},
+      '/api/reports' => {
+          'revenueThisMonth': 1850000, 'revenueLastMonth': 1295000, 'expensesThisMonth': 310000, 'profitThisMonth': 1540000,
+          'outstanding': 420000, 'outstandingCount': 3,
+          'months': [
+            for (final (i, (revenue, expenses)) in [(900000, 200000), (1400000, 250000), (1100000, 1250000), (1600000, 300000),
+                (1295000, 280000), (1850000, 310000)].indexed)
+              {'month': isoDate(DateTime(today().year, today().month - 5 + i)), 'revenue': revenue, 'expenses': expenses,
+               'profit': revenue - expenses},
+          ],
+        },
       '/api/expenses' => {
           'expenses': [
             {'id': 'e1', 'description': 'Co-working desk', 'category': 'Workspace', 'amount': 120000, 'spentOn': '2026-10-01'},
@@ -234,6 +247,83 @@ class FakeAdapter implements HttpClientAdapter {
     return null;
   }
 
+  /// Your own events on the fake server: one meeting today at 14:00, linked to BrightLabs.
+  final events = <Map<String, dynamic>>[
+    {'id': 'ev-1', 'title': 'Kick-off call', 'date': isoDate(today()), 'time': '14:00', 'clientId': clientId,
+     'projectId': projectId, 'notes': 'Zoom link in the email.'},
+  ];
+
+  /// Makes the next GET /api/calendar fail like a dropped connection would.
+  bool failNextCalendarLoad = false;
+
+  /// While true, each GET /api/calendar waits until the test completes its entry in [heldCalendar],
+  /// so tests can see the screen mid-load and answer requests out of order.
+  bool holdCalendar = false;
+  final heldCalendar = <Completer<void>>[];
+
+  /// The from / to of every GET /api/calendar, to check which weeks were asked for.
+  final calendarRanges = <(String, String)>[];
+
+  /// The calendar routes, like server/src/routes/calendar.ts: today has a task, an invoice and a
+  /// completed project's deadline next to the events.
+  ResponseBody? _calendar(String method, String path, Map<String, dynamic> query, Map body) {
+    if (path == '/api/calendar' && method == 'GET') {
+      if (failNextCalendarLoad) {
+        failNextCalendarLoad = false;
+        return _json({'error': 'Cannot reach the server. Check your internet connection.'}, 503);
+      }
+      final from = query['from'] as String, to = query['to'] as String;
+      calendarRanges.add((from, to));
+      if (DateTime.parse(to).difference(DateTime.parse(from)).inDays > 62) {
+        return _json({'error': 'Ask for at most 62 days at a time.'}, 400);
+      }
+      bool inRange(String d) => d.compareTo(from) >= 0 && d.compareTo(to) <= 0;
+      final day = isoDate(today());
+      final items = [
+        for (final e in events)
+          {'kind': 'event', 'id': e['id'], 'date': e['date'], 'time': e['time'], 'title': e['title'],
+           'subtitle': e['clientId'] == clientId ? 'BrightLabs' : '', 'link': null, 'done': false},
+        {'kind': 'task', 'id': 'task-1', 'date': day, 'time': null, 'title': 'Send wireframes', 'subtitle': 'Brand site',
+         'link': '/projects/$projectId', 'done': false},
+        {'kind': 'invoice_due', 'id': invoiceId, 'date': day, 'time': null, 'title': 'INV-014', 'subtitle': 'BrightLabs',
+         'link': '/invoices/$invoiceId', 'done': true},
+        {'kind': 'project_deadline', 'id': projectId, 'date': day, 'time': null, 'title': 'Brand site',
+         'subtitle': 'BrightLabs', 'link': '/projects/$projectId', 'done': false},
+      ].where((i) => inRange(i['date'] as String)).toList()
+        // Like the server: by date, all-day items first, then time, kind and title.
+        ..sort((a, b) => [
+              (a['date'] as String).compareTo(b['date'] as String),
+              (a['time'] == null ? '' : a['time'] as String).compareTo(b['time'] == null ? '' : b['time'] as String),
+              (a['kind'] as String).compareTo(b['kind'] as String),
+              (a['title'] as String).compareTo(b['title'] as String),
+            ].firstWhere((c) => c != 0, orElse: () => 0));
+      return _json({'items': items, 'events': events.where((e) => inRange(e['date'] as String)).toList()}, 200);
+    }
+    if (!path.startsWith('/api/events')) return null;
+    if (method == 'POST' || method == 'PUT') {
+      if ((body['title'] as String? ?? '').trim().isEmpty) return _json({'error': 'Give the event a title.'}, 400);
+      final time = body['time'] as String?;
+      if (time != null && !RegExp(r'^\d{2}:\d{2}$').hasMatch(time)) return _json({'error': 'Enter a valid time.'}, 400);
+    }
+    if (path == '/api/events' && method == 'POST') {
+      final created = {...Map<String, dynamic>.from(body), 'id': 'ev-${events.length + 1}'};
+      events.add(created);
+      return _json({'event': created}, 201);
+    }
+    final id = path.split('/').last;
+    final index = events.indexWhere((e) => e['id'] == id);
+    if (index < 0) return _json({'error': 'Event not found.'}, 404);
+    if (method == 'PUT') {
+      events[index] = {...Map<String, dynamic>.from(body), 'id': id};
+      return _json({'event': events[index]}, 200);
+    }
+    if (method == 'DELETE') {
+      events.removeAt(index);
+      return ResponseBody.fromString('', 204);
+    }
+    return null;
+  }
+
   /// Makes the next GET /api/settings fail like a dropped connection would.
   bool failNextSettingsLoad = false;
 
@@ -247,6 +337,13 @@ class FakeAdapter implements HttpClientAdapter {
     (bodies[options.path] ??= []).add(body);
     final proposal = _proposals(options.method, options.uri.path, body);
     if (proposal != null) return proposal;
+    if (holdCalendar && options.uri.path == '/api/calendar') {
+      final gate = Completer<void>();
+      heldCalendar.add(gate);
+      await gate.future;
+    }
+    final calendar = _calendar(options.method, options.uri.path, options.queryParameters, body);
+    if (calendar != null) return calendar;
     switch ((options.method, options.uri.path)) {
       case ('GET', '/api/settings') when failNextSettingsLoad:
         failNextSettingsLoad = false;
@@ -336,6 +433,8 @@ Widget app(Widget home, {double textScale = 1, bool animations = false}) {
       Provider.value(value: ExpenseApi(api)),
       Provider.value(value: NotificationApi(api)),
       Provider.value(value: ProposalApi(api)),
+      Provider.value(value: ReportApi(api)),
+      Provider.value(value: CalendarApi(api)),
     ],
     child: MaterialApp(
       theme: buildAppTheme(googleFonts: false),
@@ -378,6 +477,8 @@ Future<(AuthController, FakeAdapter)> pumpRealApp(WidgetTester tester, {required
       Provider.value(value: ExpenseApi(api)),
       Provider.value(value: NotificationApi(api)),
       Provider.value(value: ProposalApi(api)),
+      Provider.value(value: ReportApi(api)),
+      Provider.value(value: CalendarApi(api)),
       ChangeNotifierProvider(create: (_) => AppRestart()),
     ],
     child: const FreelanceHQApp(googleFonts: false),
