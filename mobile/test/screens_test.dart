@@ -33,6 +33,7 @@ import 'package:freelancehq_mobile/features/invoices/new_invoice_screen.dart';
 import 'package:freelancehq_mobile/features/notifications/notification_api.dart';
 import 'package:freelancehq_mobile/features/notifications/notifications_screen.dart';
 import 'package:freelancehq_mobile/features/projects/project_api.dart';
+import 'package:freelancehq_mobile/features/proposals/proposal_api.dart';
 import 'package:freelancehq_mobile/main.dart';
 import 'package:freelancehq_mobile/features/projects/project_detail_screen.dart';
 import 'package:freelancehq_mobile/features/shell/app_shell.dart';
@@ -156,6 +157,83 @@ class FakeAdapter implements HttpClientAdapter {
   };
   bool currencyLocked = true;
 
+  /// Proposals on the fake server: one sent, with every section filled in.
+  final proposals = <Map<String, dynamic>>[
+    {
+      'id': 'prop-1', 'clientId': clientId, 'clientName': 'BrightLabs', 'projectId': null, 'projectName': null,
+      'status': 'sent', 'currency': 'NGN', 'budget': 900000, 'brief': 'We need a new brand site with a blog.',
+      'aiGenerated': true, 'title': 'Brand site redesign', 'summary': 'A faster, clearer site.', 'scope': 'Design and build.',
+      'deliverables': ['Homepage', 'Blog'],
+      'timeline': [{'phase': 'Design', 'duration': '2 weeks', 'description': 'Wireframes and look'}],
+      'pricing': [{'item': 'Design', 'amount': 400000}, {'item': 'Build', 'amount': 500000}],
+      'questions': ['Who writes the copy?'], 'terms': '50% upfront.',
+      'sentAt': '2026-10-02T09:00:00.000Z', 'respondedAt': null, 'createdAt': '2026-10-01T09:00:00.000Z',
+      'updatedAt': '2026-10-02T09:00:00.000Z',
+    },
+  ];
+
+  /// False = the server has no AI key (POST /api/proposals/generate answers 503).
+  bool aiAvailable = true;
+
+  Map<String, dynamic>? _proposal(String id) => proposals.where((p) => p['id'] == id).firstOrNull;
+
+  /// The proposal routes, like server/src/routes/proposals.ts (transitions and delete rules included).
+  ResponseBody? _proposals(String method, String path, Map body) {
+    if (path == '/api/proposals/generate' && method == 'POST') {
+      if (!aiAvailable) {
+        return _json({'error': 'AI proposal writing is not set up yet. Add ANTHROPIC_API_KEY to server/.env (see .env.example), or write the proposal manually.'}, 503);
+      }
+      return _json({
+        'proposal': {
+          'title': 'AI: ${body['jobTitle']}', 'summary': 'AI summary.', 'scope': 'AI scope.',
+          'deliverables': ['AI deliverable'], 'timeline': [{'phase': 'AI phase', 'duration': '1 week', 'description': ''}],
+          'pricing': [{'item': 'AI fee', 'amount': body['budget'] ?? 0}], 'questions': [], 'terms': 'AI terms.',
+        },
+      }, 200);
+    }
+    if (path == '/api/proposals') {
+      if (method == 'GET') return _json({'proposals': proposals}, 200);
+      final created = {
+        ...Map<String, dynamic>.from(body), 'id': 'prop-${proposals.length + 1}', 'clientName': 'BrightLabs',
+        'projectId': null, 'projectName': null, 'status': 'draft', 'sentAt': null, 'respondedAt': null,
+        'createdAt': '2026-10-05T09:00:00.000Z', 'updatedAt': '2026-10-05T09:00:00.000Z',
+      };
+      proposals.insert(0, created);
+      return _json({'proposal': created}, 201);
+    }
+    final m = RegExp(r'^/api/proposals/([\w-]+)(/status|/convert)?$').firstMatch(path);
+    final p = m == null ? null : _proposal(m.group(1)!);
+    if (m == null) return null;
+    if (p == null) return _json({'error': 'Proposal not found.'}, 404);
+    switch ((method, m.group(2))) {
+      case ('GET', null):
+        return _json({'proposal': p}, 200);
+      case ('PUT', null):
+        p.addAll(Map<String, dynamic>.from(body));
+        return _json({'proposal': p}, 200);
+      case ('PATCH', '/status'):
+        const allowed = {'draft': ['sent'], 'sent': ['accepted', 'declined', 'draft'], 'declined': ['draft'], 'accepted': <String>[]};
+        if (!allowed[p['status']]!.contains(body['status'])) {
+          return _json({'error': 'A ${p['status']} proposal cannot be changed to ${body['status']}.'}, 409);
+        }
+        p['status'] = body['status'];
+        if (body['status'] == 'sent') p['sentAt'] = '2026-10-06T09:00:00.000Z';
+        p['respondedAt'] = {'accepted', 'declined'}.contains(body['status']) ? '2026-10-07T09:00:00.000Z' : null;
+        return _json({'proposal': p}, 200);
+      case ('DELETE', null):
+        if (p['status'] != 'draft' && p['status'] != 'declined') {
+          return _json({'error': 'Only draft or declined proposals can be deleted.'}, 409);
+        }
+        proposals.remove(p);
+        return ResponseBody.fromString('', 204);
+      case ('POST', '/convert'):
+        p['projectId'] = projectId;
+        p['projectName'] = p['title'];
+        return _json({'proposal': p, 'projectId': projectId}, 201);
+    }
+    return null;
+  }
+
   /// Makes the next GET /api/settings fail like a dropped connection would.
   bool failNextSettingsLoad = false;
 
@@ -167,6 +245,8 @@ class FakeAdapter implements HttpClientAdapter {
     requests.add('${options.method} ${options.path}');
     final body = options.data is Map ? options.data as Map : const {};
     (bodies[options.path] ??= []).add(body);
+    final proposal = _proposals(options.method, options.uri.path, body);
+    if (proposal != null) return proposal;
     switch ((options.method, options.uri.path)) {
       case ('GET', '/api/settings') when failNextSettingsLoad:
         failNextSettingsLoad = false;
@@ -255,6 +335,7 @@ Widget app(Widget home, {double textScale = 1, bool animations = false}) {
       Provider.value(value: ProjectApi(api)),
       Provider.value(value: ExpenseApi(api)),
       Provider.value(value: NotificationApi(api)),
+      Provider.value(value: ProposalApi(api)),
     ],
     child: MaterialApp(
       theme: buildAppTheme(googleFonts: false),
@@ -296,6 +377,7 @@ Future<(AuthController, FakeAdapter)> pumpRealApp(WidgetTester tester, {required
       Provider.value(value: ProjectApi(api)),
       Provider.value(value: ExpenseApi(api)),
       Provider.value(value: NotificationApi(api)),
+      Provider.value(value: ProposalApi(api)),
       ChangeNotifierProvider(create: (_) => AppRestart()),
     ],
     child: const FreelanceHQApp(googleFonts: false),

@@ -18,7 +18,13 @@ Future<void> waitFor(WidgetTester t, Finder finder, {Duration timeout = const Du
 /// rather than the one underneath (both are on screen during the transition).
 Future<void> waitForPage(WidgetTester t, Finder finder) async {
   await waitFor(t, finder);
-  await t.pump(const Duration(milliseconds: 600));
+  // Until the page holding [finder] has finished sliding in: taps are ignored while it moves.
+  for (var i = 0; i < 50; i++) {
+    final route = ModalRoute.of(t.element(finder.first));
+    if (route?.animation?.status == AnimationStatus.completed && !(route?.secondaryAnimation?.isAnimating ?? false)) break;
+    await t.pump(const Duration(milliseconds: 100));
+  }
+  await t.pump(const Duration(milliseconds: 200));
 }
 
 /// The empty text field showing [hint].
@@ -40,7 +46,42 @@ Future<void> waitForScrollToStop(WidgetTester t, Finder finder) async {
   }
 }
 
+/// Builds [finder] if it's further along the open page's list (lists only build what's near
+/// the screen): from the top of the list, drags down until it exists.
+Future<void> reveal(WidgetTester t, Finder finder) async {
+  if (finder.evaluate().isNotEmpty) return;
+  final list = find.byType(ListView).last;
+  t.state<ScrollableState>(find.descendant(of: list, matching: find.byType(Scrollable)).first).position.jumpTo(0);
+  await t.pump(const Duration(milliseconds: 100));
+  if (finder.evaluate().isEmpty) await t.dragUntilVisible(finder, list, const Offset(0, -200));
+}
+
+/// Closes the on-screen keyboard and waits until it has gone. Only use it when nothing was
+/// just typed: closing it right after a test typed text lets iOS send back the text it last
+/// knew, which can undo the typing.
+Future<void> hideKeyboard(WidgetTester t) async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  for (var i = 0; i < 30 && t.view.viewInsets.bottom > 0; i++) {
+    await t.pump(const Duration(milliseconds: 100));
+  }
+  await t.pump(const Duration(milliseconds: 100));
+}
+
+/// Waits while the on-screen keyboard slides in or out: the page above it changes size as it
+/// moves, so a button's position is only settled once it stops.
+Future<void> waitForKeyboardToSettle(WidgetTester t) async {
+  var last = -1.0;
+  for (var i = 0; i < 30; i++) {
+    final now = t.view.viewInsets.bottom;
+    if (now == last) return;
+    last = now;
+    await t.pump(const Duration(milliseconds: 150));
+  }
+}
+
 Future<void> tapText(WidgetTester t, String text) async {
+  await waitForKeyboardToSettle(t);
+  await reveal(t, find.text(text));
   final finder = find.text(text).last;
   await t.ensureVisible(finder);
   await t.pump(const Duration(milliseconds: 300));
@@ -86,4 +127,14 @@ Future<void> signUp(WidgetTester t, String email, String password) async {
   await t.enterText(field('Type your password again'), password);
   await tapText(t, 'Create account');
   await waitFor(t, find.text('New invoice'));
+}
+
+/// The text field under the label [label], scrolled into view.
+Future<Finder> fieldUnder(WidgetTester t, String label) async {
+  final labelFinder = find.text(label);
+  await reveal(t, labelFinder);
+  await t.ensureVisible(labelFinder);
+  await t.pump(const Duration(milliseconds: 300));
+  await waitForScrollToStop(t, labelFinder);
+  return find.descendant(of: find.ancestor(of: labelFinder, matching: find.byType(Column)).first, matching: find.byType(TextField));
 }

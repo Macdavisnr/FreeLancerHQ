@@ -16,6 +16,7 @@ import 'features/expenses/expense_api.dart';
 import 'features/invoices/invoice_api.dart';
 import 'features/notifications/notification_api.dart';
 import 'features/projects/project_api.dart';
+import 'features/proposals/proposal_api.dart';
 import 'features/shell/app_shell.dart';
 
 void main() {
@@ -46,6 +47,7 @@ void main() {
       Provider.value(value: ProjectApi(api)),
       Provider.value(value: ExpenseApi(api)),
       Provider.value(value: NotificationApi(api)),
+      Provider.value(value: ProposalApi(api)),
     ],
     child: const FreelanceHQApp(),
   ));
