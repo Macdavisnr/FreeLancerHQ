@@ -8,8 +8,10 @@ import '../account/settings_screen.dart';
 import '../auth/account_sheet.dart';
 import '../auth/auth_controller.dart';
 import '../auth/face_id_offer.dart';
+import '../calendar/calendar_screen.dart';
 import '../expenses/expenses_screen.dart';
 import '../proposals/proposals_screen.dart';
+import '../reports/reports_screen.dart';
 
 /// "More" tab: the account card, the other sections, and log out.
 class MoreScreen extends StatelessWidget {
@@ -55,7 +57,7 @@ class MoreScreen extends StatelessWidget {
                   const SizedBox(height: 16),
                   _MenuGroup([
                     _MenuItem(LucideIcons.chartColumn, AppColors.green, AppColors.greenSoft, 'Reports',
-                        () => comingSoon(context, 'Reports')),
+                        () => pushScreen(context, const ReportsScreen())),
                     _MenuItem(LucideIcons.fileSignature, AppColors.primaryDark, AppColors.primaryTint,
                         'Proposals', () => pushScreen(context, const ProposalsScreen())),
                     _MenuItem(LucideIcons.receipt, AppColors.red, AppColors.redSoft, 'Expenses',
@@ -63,7 +65,7 @@ class MoreScreen extends StatelessWidget {
                     _MenuItem(LucideIcons.folder, AppColors.blue, AppColors.blueSoft, 'Documents',
                         () => comingSoon(context, 'Documents')),
                     _MenuItem(LucideIcons.calendarDays, AppColors.amber, AppColors.amberSoft, 'Calendar',
-                        () => comingSoon(context, 'Calendar')),
+                        () => pushScreen(context, const CalendarScreen())),
                   ]),
                   const SizedBox(height: 16),
                   const FaceIdSwitch(), // brings its own gap below, and hides on phones without Face ID
